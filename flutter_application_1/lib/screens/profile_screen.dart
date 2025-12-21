@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+import '../models/user_session.dart';
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // Session'dan verileri çek
+    final session = UserSession();
+    final String imoNo = session.imoNumber ?? "Tanımsız";
+    final String shipName = session.shipName ?? "Misafir Gemi";
+    final String shipType = session.shipType ?? "Belirsiz";
+    final String secilenSeviye = session.level ?? "Standart";
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        title: const Text("Dijital Gemi Cüzdanı"),
+        backgroundColor: const Color(0xFF1E293B),
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // ÜST KISIM: PROFİL ÖZETİ
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(30),
+              decoration: const BoxDecoration(
+                color: Color(0xFF1E293B),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(30),
+                ),
+              ),
+              child: Column(
+                children: [
+                  const CircleAvatar(
+                    radius: 50,
+                    backgroundColor: Colors.white24,
+                    child: Icon(Icons.person, size: 60, color: Colors.white),
+                  ),
+                  const SizedBox(height: 15),
+                  Text(
+                    shipName, // Dinamik Gemi İsmi
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    "IMO ID: $imoNo", // GİRİŞTEKİ IMO NUMARASI BURADA GÖZÜKÜR
+                    style: const TextStyle(color: Colors.white70, fontSize: 16),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // ORTA KISIM: İSTATİSTİKLER VE SERTİFİKALAR
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                children: [
+                  _bilgiSatiri("Gemi Tipi", shipType, Icons.directions_boat),
+                  _bilgiSatiri(
+                    "Öğrenme Modu",
+                    secilenSeviye,
+                    Icons.school_outlined,
+                  ),
+                  _bilgiSatiri(
+                    "Cyber Shield",
+                    "Aktif / IMO MSC.428",
+                    Icons.verified_user_outlined,
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // Marine Impact Score Kartı (Küçültülmüş versiyon)
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.black12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Eğitim İlerleme Puanı",
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 15),
+                        LinearProgressIndicator(
+                          value: 0.85,
+                          backgroundColor: Colors.grey[200],
+                          color: const Color(0xFF4ADE80),
+                          minHeight: 10,
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          "Son seferden bu yana %12 artış gösterdi.",
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
+            // ÇIKIŞ BUTONU
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 50),
+                  side: const BorderSide(color: Colors.redAccent),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+                onPressed: () {
+                  // Session'ı temizle
+                  UserSession().clear();
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                },
+                child: const Text(
+                  "Oturumu Kapat",
+                  style: TextStyle(color: Colors.redAccent),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bilgiSatiri(String baslik, String deger, IconData ikon) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        children: [
+          Icon(ikon, color: const Color(0xFF334155)),
+          const SizedBox(width: 15),
+          Text(baslik, style: const TextStyle(fontWeight: FontWeight.w500)),
+          const Spacer(),
+          Text(
+            deger,
+            style: const TextStyle(
+              color: Colors.blueGrey,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
