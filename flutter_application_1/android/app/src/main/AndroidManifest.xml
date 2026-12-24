@@ -4,13 +4,14 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
-        android:label="marine_impact_app"
+        android:label="WavesGoals"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
-        <meta-data 
+        <!-- Anahtar android/local.properties içindeki MAPS_API_KEY'den gelir (bkz. README). -->
+        <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyBf3y6vQeAXynjRJ6kySgsWBx_4200QYaE"/>
+            android:value="${MAPS_API_KEY}"/>
 
         <activity
             android:name=".MainActivity"

@@ -43,3 +43,15 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Android Gradle çıktıları (raporlar dahil)
+/android/build/
+/android/app/build/
+
+# Windows / OneDrive sistem dosyaları
+desktop.ini
+Thumbs.db
+
+# Gizli anahtarlar
+.env
+*.env
