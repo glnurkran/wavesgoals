@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: flutter_application_1
+        working-directory: wavesgoals_app
     steps:
       - uses: actions/checkout@v4
 

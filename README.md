@@ -10,17 +10,17 @@ teşvikleri, P&I sigorta analizi ve PDF sertifika ile ilişkilendiren bir Flutte
 
 | Klasör | İçerik |
 |---|---|
-| [`flutter_application_1/`](flutter_application_1/) | Flutter uygulaması (kaynak kod, varlıklar, testler) |
+| [`wavesgoals_app/`](wavesgoals_app/) | Flutter uygulaması (kaynak kod, varlıklar, testler) |
 | [`.github/workflows/`](.github/workflows/) | Her push ve PR'da `flutter analyze` + `flutter test` çalıştıran CI |
 
 ## Hızlı başlangıç
 
 ```bash
 git clone https://github.com/glnurkran/wavesgoals.git
-cd wavesgoals/flutter_application_1
+cd wavesgoals/wavesgoals_app
 flutter pub get
 flutter run
 ```
 
 Özellikler, mevcut durum, mimari, Google Maps anahtarı kurulumu ve yol haritası için
-[uygulama README'sine](flutter_application_1/README.md) bakın.
+[uygulama README'sine](wavesgoals_app/README.md) bakın.
