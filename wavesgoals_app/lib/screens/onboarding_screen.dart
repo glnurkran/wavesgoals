@@ -161,17 +161,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Icon(ikon, color: const Color(0xFF023E8A)),
             ),
             const SizedBox(width: 20),
-            Text(
-              level.label,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: miSecili
-                    ? const Color(0xFF023E8A)
-                    : const Color(0xFF455A64),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    level.label,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: miSecili
+                          ? const Color(0xFF023E8A)
+                          : const Color(0xFF455A64),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    level.description,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Colors.blueGrey,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const Spacer(),
             if (miSecili)
               const Icon(Icons.check_circle, color: Color(0xFF023E8A)),
           ],

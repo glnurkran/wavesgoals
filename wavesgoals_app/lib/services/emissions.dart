@@ -165,7 +165,20 @@ class CiiResult {
   /// Marine Impact Score: sınıfın puan aralığındaki konum (0–100).
   final int score;
 
-  const CiiResult(this.attained, this.required, this.grade, this.score);
+  /// Yıllık azaltım uygulanmadan önceki referans değer.
+  final double reference;
+
+  /// A/B, B/C, C/D ve D/E sınırları; gereken CII'nin katı olarak.
+  final List<double> bounds;
+
+  const CiiResult({
+    required this.attained,
+    required this.required,
+    required this.grade,
+    required this.score,
+    required this.reference,
+    required this.bounds,
+  });
 }
 
 double co2Tons(FuelType fuel, double fuelTons) => fuelTons * fuel.co2Factor;
@@ -184,8 +197,8 @@ CiiResult? calculateCii({
   if (shipType.capacityUnit == 'GT' && capacity < 5000) return null;
 
   final attained = co2Tons(fuel, fuelTons) * 1e6 / (capacity * distanceNm);
-  final required =
-      parameters.reference(capacity) * (1 - ciiReductionPercent(year) / 100);
+  final reference = parameters.reference(capacity);
+  final required = reference * (1 - ciiReductionPercent(year) / 100);
   final ratio = attained / required;
 
   final bounds = parameters.bounds;
@@ -201,7 +214,14 @@ CiiResult? calculateCii({
       .floor()
       .clamp(grade.minScore, grade.maxScore);
 
-  return CiiResult(attained, required, grade, score);
+  return CiiResult(
+    attained: attained,
+    required: required,
+    grade: grade,
+    score: score,
+    reference: reference,
+    bounds: bounds,
+  );
 }
 
 /// Karbon fiyatı varsayımı (€ / ton CO₂). Piyasa fiyatı her gün değişir.

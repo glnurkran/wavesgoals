@@ -22,5 +22,5 @@ flutter pub get
 flutter run
 ```
 
-Özellikler, mevcut durum, mimari, Google Maps anahtarı kurulumu ve yol haritası için
+Özellikler, mevcut durum, mimari ve yol haritası için
 [uygulama README'sine](wavesgoals_app/README.md) bakın.

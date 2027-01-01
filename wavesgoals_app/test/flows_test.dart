@@ -246,6 +246,50 @@ void main() {
     expect(find.text('+%11'), findsOneWidget);
   });
 
+  testWidgets('Bilgi düzeyi ana ekranda gösterilenleri değiştirir', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    for (final (level, scale, steps) in [
+      (DetailLevel.simple, findsNothing, findsNothing),
+      (DetailLevel.balanced, findsOneWidget, findsNothing),
+      (DetailLevel.detailed, findsOneWidget, findsOneWidget),
+    ]) {
+      UserSession()
+        ..clear()
+        ..shipType = ShipType.bulkCarrier
+        ..fuelType = FuelType.hfo
+        ..capacity = 60000
+        ..dailyFuelTons = 30
+        ..dailyDistanceNm = 320
+        ..level = level;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DashboardScreen(key: ValueKey(level), imoNumber: '9074729'),
+        ),
+      );
+      expect(find.textContaining('Karbon Yoğunluğu (CII'), scale);
+      expect(find.text('Hesap Adımları'), steps);
+      expect(find.text('Regülasyon Özeti'), steps);
+      expect(find.textContaining('tahmindir'), findsOneWidget);
+    }
+    expect(find.text('30,00 ton HFO × 3,114 = 93,42 ton'), findsOneWidget);
+    expect(
+      find.text('A ≤ 0,86 · B ≤ 0,94 · C ≤ 1,06 · D ≤ 1,18'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Bilgi düzeyi profilden değiştirilir', (tester) async {
+    usePhoneScreen(tester);
+    await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
+    await tester.tap(find.text('Dengeli'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Detaylı').last);
+    await tester.pumpAndSettle();
+    expect(UserSession().level, DetailLevel.detailed);
+  });
+
   testWidgets('Gemi bilgisi olmayan kullanıcı Dashboarddan ekleyebilir', (
     tester,
   ) async {

@@ -58,8 +58,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         context.tr("Gemi adı girilmedi", "Ship name not entered");
     final String shipType =
         session.shipType?.label ?? context.tr("Belirtilmedi", "Not specified");
-    final String secilenSeviye =
-        session.level?.label ?? context.tr("Seçilmedi", "Not selected");
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -147,8 +145,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     _bilgiSatiri(
                       context.tr("Bilgi Düzeyi", "Detail Level"),
-                      secilenSeviye,
+                      "",
                       Icons.school_outlined,
+                      trailing: DropdownButton<DetailLevel>(
+                        value: session.level ?? DetailLevel.balanced,
+                        isDense: true,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          for (final level in DetailLevel.values)
+                            DropdownMenuItem(
+                              value: level,
+                              child: Text(level.label),
+                            ),
+                        ],
+                        onChanged: (level) {
+                          setState(() => session.level = level);
+                          AccountStore.save();
+                        },
+                      ),
                     ),
                     _bilgiSatiri(
                       context.tr("Verileriniz", "Your data"),
@@ -199,7 +213,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _bilgiSatiri(String baslik, String deger, IconData ikon) {
+  Widget _bilgiSatiri(
+    String baslik,
+    String deger,
+    IconData ikon, {
+    Widget? trailing,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(15),
@@ -214,13 +233,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(baslik, style: const TextStyle(fontWeight: FontWeight.w500)),
           const SizedBox(width: 15),
           Expanded(
-            child: Text(
-              deger,
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                color: Colors.blueGrey,
-                fontWeight: FontWeight.bold,
-              ),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child:
+                  trailing ??
+                  Text(
+                    deger,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      color: Colors.blueGrey,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
             ),
           ),
         ],

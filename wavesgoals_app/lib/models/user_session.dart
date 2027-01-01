@@ -1,7 +1,8 @@
 import '../l10n/app_language.dart';
 import '../services/emissions.dart';
 
-/// Kayıtta seçilen bilgi düzeyi.
+/// Ana ekranda ne kadar ayrıntı gösterileceği; kayıtta seçilir, profilden
+/// değiştirilir.
 enum DetailLevel {
   simple,
   balanced,
@@ -11,6 +12,21 @@ enum DetailLevel {
     simple => tr('Sade', 'Simple'),
     balanced => tr('Dengeli', 'Balanced'),
     detailed => tr('Detaylı', 'Detailed'),
+  };
+
+  String get description => switch (this) {
+    simple => tr(
+      'Skor, emisyon, maliyet ve öneriler',
+      'Score, emissions, cost and tips',
+    ),
+    balanced => tr(
+      'Ek olarak A–E sınıf çizelgesi ve deniz sağlığı',
+      'Adds the A–E rating scale and ocean health',
+    ),
+    detailed => tr(
+      'Ek olarak hesap adımları ve regülasyon özeti',
+      'Adds calculation steps and a regulation summary',
+    ),
   };
 }
 

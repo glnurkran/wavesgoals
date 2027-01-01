@@ -112,6 +112,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final fuelTons = _fuelController.number;
     final distanceNm = _distanceController.number;
     final year = DateTime.now().year;
+    final level = session.level ?? DetailLevel.balanced;
 
     final co2 = fuelType == null || fuelTons == null
         ? null
@@ -257,8 +258,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
                 ),
 
-                if (cii != null)
+                if (cii != null && level == DetailLevel.simple) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    context.tr(
+                      "Skor, günlük veriden yapılan bir tahmindir.",
+                      "The score is an estimate from daily data.",
+                    ),
+                    style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
+                  ),
+                ],
+                if (cii != null && level != DetailLevel.simple)
                   _CiiCard(cii: cii, unit: shipType!.capacityUnit!, year: year),
+                if (co2 != null && level == DetailLevel.detailed)
+                  _CalculationSteps(
+                    fuel: fuelType!,
+                    fuelTons: fuelTons!,
+                    distanceNm: distanceNm,
+                    capacity: capacity,
+                    shipType: shipType,
+                    cii: cii,
+                    year: year,
+                  ),
                 const SizedBox(height: 25),
 
                 _EfficiencyRecommendations(grade: cii?.grade),
@@ -331,8 +352,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const Color(0xFF2ECC71),
                 ),
 
-                _MarineLifeAwareness(score: cii?.score),
-                const _RegulationSummary(),
+                if (level != DetailLevel.simple)
+                  _MarineLifeAwareness(score: cii?.score),
+                if (level == DetailLevel.detailed) const _RegulationSummary(),
                 const SizedBox(height: 30),
                 const _FooterLegalSection(),
                 const SizedBox(height: 20),
@@ -788,6 +810,100 @@ class _CiiCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Detaylı" düzeyde skorun ve maliyetin nasıl hesaplandığını adım adım yazar.
+class _CalculationSteps extends StatelessWidget {
+  final FuelType fuel;
+  final double fuelTons;
+  final double? distanceNm;
+  final double? capacity;
+  final ShipType? shipType;
+  final CiiResult? cii;
+  final int year;
+
+  const _CalculationSteps({
+    required this.fuel,
+    required this.fuelTons,
+    required this.distanceNm,
+    required this.capacity,
+    required this.shipType,
+    required this.cii,
+    required this.year,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final co2 = co2Tons(fuel, fuelTons);
+    String number(double value, [int decimals = 2]) =>
+        formatNumber(value, decimals: decimals);
+    final ton = context.tr('ton', 't');
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr('Hesap Adımları', 'Calculation Steps'),
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          _step(
+            context.tr('CO₂ emisyonu', 'CO₂ emissions'),
+            '${number(fuelTons)} $ton ${fuel.name} × ${number(fuel.co2Factor, 3)} = ${number(co2)} $ton',
+          ),
+          if (shipType?.hasEts ?? true)
+            _step(
+              context.tr('EU ETS maliyeti', 'EU ETS cost'),
+              '${number(co2)} $ton × ${formatPercent(etsPhaseIn(year) * 100)} × ${number(assumedCarbonPrice, 0)} € = ${number(etsCost(co2, VoyageScope.insideEu, year), 0)} €',
+            ),
+          if (cii case final cii?) ...[
+            _step(
+              context.tr('Geminin karbon yoğunluğu', 'Attained CII'),
+              '${number(co2)} $ton × ${number(1000000, 0)} ÷ (${number(capacity!, 0)} ${shipType!.capacityUnit} × ${number(distanceNm!, 0)}) = ${number(cii.attained)}',
+            ),
+            _step(
+              context.tr(
+                'Gereken karbon yoğunluğu ($year)',
+                'Required CII ($year)',
+              ),
+              '${number(cii.reference)} × (1 − ${formatPercent(ciiReductionPercent(year), decimals: 3)}) = ${number(cii.required)}',
+            ),
+            _step(
+              context.tr(
+                'Sınıf: gemi ÷ gereken = ${number(cii.attained / cii.required)}',
+                'Class: attained ÷ required = ${number(cii.attained / cii.required)}',
+              ),
+              [
+                for (final (index, bound) in cii.bounds.indexed)
+                  '${CiiGrade.values[index].label} ≤ ${number(bound)}',
+              ].join(' · '),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _step(String title, String formula) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
+        ),
+        Text(formula),
+      ],
+    ),
+  );
 }
 
 class _MarineLifeAwareness extends StatelessWidget {

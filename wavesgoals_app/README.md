@@ -47,7 +47,7 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 | Giriş | `lib/screens/login_screen.dart` | IMO numarası + şifre formu (form doğrulamalı). |
 | Kayıt | `lib/screens/register_screen.dart` | IMO (kontrol basamağı doğrulanır), e-posta, gemi adı, gemi tipi, kapasite ve yakıt türü ile kayıt. |
 | Gemi Bilgileri | `lib/screens/ship_details_screen.dart` | Skor için gereken gemi bilgilerini girme ve düzenleme. |
-| Kişiselleştirme | `lib/screens/onboarding_screen.dart` | Bilgi seviyesi seçimi (Sade / Dengeli / Detaylı). |
+| Kişiselleştirme | `lib/screens/onboarding_screen.dart` | Ana ekranın ayrıntı düzeyi: Sade (skor, emisyon, maliyet, öneri), Dengeli (+ A–E çizelgesi), Detaylı (+ hesap adımları ve regülasyon). Profilden değiştirilir. |
 | Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt ve mesafeden CO₂ emisyonu, EU ETS maliyeti, CII sınıfı ve MIS skoru hesaplar; verimlilik önerileri, deniz yaşamı farkındalığı ve regülasyon özeti. |
 | Stratejik Analiz | `lib/screens/calculator_screen.dart` | Mesafe, yakıt, hız stratejisi ve sefer kapsamına göre emisyon, EU ETS maliyeti, CII sınıfı ve standart hıza göre fark; yakıt türlerinin eşit enerjide kıyası. |
 | P&I Güvenlik Değerlendirmesi | `lib/screens/insurance_risk_screen.dart` | Kullanıcının işaretlediği güvenlik maddelerinden tamamlanma oranı ve paylaşılabilir PDF raporu. |
@@ -110,9 +110,6 @@ AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/t
 | Veri güvenliği | ⚠️ Veriler yalnızca cihazda; şifre özeti dışında ek şifreleme veya güvenlik denetimi yok |
 | Yapay zekâ | ❌ Yok; hesaplar sabit formüllerledir |
 | Liman teşvikleri | ⚠️ Örnek (statik) veri |
-| Canlı haber akışı (`lib/services/news_service.dart`) | 🔌 Yazıldı, henüz bir ekrana bağlanmadı |
-| Deniz rotası haritası (`lib/screens/sea_route_screen.dart`) | 🔌 Yazıldı, henüz bir ekrana bağlanmadı |
-| `ana_ekran.dart`, `icerik_ekran.dart` | 🔌 Önceki taslak ekranlar, akışta kullanılmıyor |
 
 ---
 
@@ -121,7 +118,7 @@ AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/t
 - **Framework:** Flutter 3.38 / Dart 3.10 (Android, iOS, Web, Windows, macOS, Linux)
 - **Durum yönetimi:** `StatefulWidget` + tekil (singleton) `UserSession` modeli
 - **Kalıcı veri:** `AccountStore` (`shared_preferences`); hesap, gemi bilgileri, son girilen değerler, güvenlik listesi ve dil
-- **Paketler:** `pdf`, `printing` (sertifika), `google_maps_flutter` (rota haritası), `http` + `xml` (RSS haber servisi)
+- **Paketler:** `pdf`, `printing` (belge ve rapor), `shared_preferences` (kalıcı veri), `crypto` (şifre özeti)
 - **Tasarım:** Material 3, deniz mavisi tonlarında özel tema (`lib/main.dart`)
 
 ```
@@ -129,7 +126,7 @@ wavesgoals_app/
 ├── lib/
 │   ├── main.dart                # Uygulama girişi ve tema
 │   ├── models/user_session.dart # Açık oturumun verisi
-│   ├── services/news_service.dart
+│   ├── services/                # Hesaplama, hesap saklama ve PDF
 │   └── screens/                 # Tüm ekranlar
 ├── assets/                      # Logo ve arka plan görselleri
 └── test/widget_test.dart        # Widget ve birim testleri
@@ -148,18 +145,6 @@ flutter pub get
 flutter run
 ```
 
-### Google Maps API anahtarı (yalnızca harita ekranı için)
-
-Anahtar güvenlik nedeniyle depoda tutulmaz. Android için `android/local.properties`
-dosyasına ekleyin (bu dosya `.gitignore` kapsamındadır):
-
-```properties
-MAPS_API_KEY=buraya_kendi_anahtariniz
-```
-
-Alternatif olarak `MAPS_API_KEY` ortam değişkeni de kullanılabilir. Anahtar olmadan uygulama
-derlenir ve çalışır; yalnızca harita gösterilmez.
-
 ### Test ve kod analizi
 
 ```bash
@@ -175,8 +160,7 @@ Her push ve pull request'te bu iki komut GitHub Actions ile otomatik çalışır
 ## 📈 Yol Haritası
 
 - [ ] Sunucu tabanlı hesap ve eşitleme (ör. Firebase Auth + Firestore); değişecek yer `lib/services/account_store.dart`
-- [ ] `NewsService` ile canlı denizcilik haber akışının Dashboard'a bağlanması
-- [ ] Rota haritası ekranının uygulama akışına eklenmesi
+- [ ] Rota haritası
 - [ ] Yıllık toplam veriyle CII hesabı ve güncel karbon fiyatı
 - [ ] **AI-Route:** Hava ve deniz durumuna göre rota optimizasyonu
 - [ ] **IoT entegrasyonu:** Gemi sensörlerinden canlı telemetri

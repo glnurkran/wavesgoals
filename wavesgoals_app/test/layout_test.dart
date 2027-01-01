@@ -70,7 +70,8 @@ void main() {
               ..shipName = 'Mavi Deniz'
               ..shipType = ShipType.roRoPassenger
               ..fuelType = FuelType.mgo
-              ..capacity = 160000;
+              ..capacity = 160000
+              ..level = DetailLevel.detailed;
 
             await tester.pumpWidget(MaterialApp(home: screen));
             if (screen is DashboardScreen) {
