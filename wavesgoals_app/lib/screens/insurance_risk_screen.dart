@@ -3,6 +3,7 @@ import 'package:printing/printing.dart';
 
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
+import '../services/account_store.dart';
 import '../services/risk_report_pdf.dart';
 import '../utils/format.dart';
 import '../widgets/content_width.dart';
@@ -15,7 +16,16 @@ class InsuranceRiskScreen extends StatefulWidget {
 }
 
 class _InsuranceRiskScreenState extends State<InsuranceRiskScreen> {
-  final Set<Bilingual> _checked = {};
+  final Set<Bilingual> _checked = {
+    for (final item in riskChecklist.values.expand((items) => items))
+      if (UserSession().completedChecks.contains(item.$1)) item,
+  };
+
+  void _toggle(Bilingual item, bool selected) {
+    setState(() => selected ? _checked.add(item) : _checked.remove(item));
+    UserSession().completedChecks = {for (final item in _checked) item.$1};
+    AccountStore.save();
+  }
 
   Future<void> _shareReport() async {
     final session = UserSession();
@@ -145,9 +155,7 @@ class _InsuranceRiskScreenState extends State<InsuranceRiskScreen> {
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(trPair(item), style: const TextStyle(fontSize: 14)),
                 value: _checked.contains(item),
-                onChanged: (selected) => setState(
-                  () => selected! ? _checked.add(item) : _checked.remove(item),
-                ),
+                onChanged: (selected) => _toggle(item, selected!),
               ),
           ],
         ),

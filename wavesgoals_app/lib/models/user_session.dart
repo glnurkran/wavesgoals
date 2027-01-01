@@ -31,14 +31,39 @@ class UserSession {
   double? capacity; // DWT, ro-ro ve yolcu gemilerinde GT
   DetailLevel? level;
 
-  // Verileri temizleme metodu (Çıkış yaparken kullanılır)
-  void clear() {
-    imoNumber = null;
-    email = null;
-    shipName = null;
-    shipType = null;
-    fuelType = null;
-    capacity = null;
-    level = null;
+  /// Ana ekrana en son girilen günlük değerler.
+  double? dailyFuelTons;
+  double? dailyDistanceNm;
+
+  /// Güvenlik listesinde işaretlenen maddeler (Türkçe metinleriyle).
+  Set<String> completedChecks = {};
+
+  Map<String, dynamic> toJson() => {
+    'imoNumber': imoNumber,
+    'email': email,
+    'shipName': shipName,
+    'shipType': shipType?.name,
+    'fuelType': fuelType?.id,
+    'capacity': capacity,
+    'level': level?.name,
+    'dailyFuelTons': dailyFuelTons,
+    'dailyDistanceNm': dailyDistanceNm,
+    'completedChecks': completedChecks.toList(),
+  };
+
+  void loadJson(Map<String, dynamic> json) {
+    imoNumber = json['imoNumber'] as String?;
+    email = json['email'] as String?;
+    shipName = json['shipName'] as String?;
+    shipType = ShipType.values.asNameMap()[json['shipType']];
+    fuelType = FuelType.byId(json['fuelType'] as String?);
+    capacity = (json['capacity'] as num?)?.toDouble();
+    level = DetailLevel.values.asNameMap()[json['level']];
+    dailyFuelTons = (json['dailyFuelTons'] as num?)?.toDouble();
+    dailyDistanceNm = (json['dailyDistanceNm'] as num?)?.toDouble();
+    completedChecks = {...?(json['completedChecks'] as List?)?.cast<String>()};
   }
+
+  // Verileri temizleme metodu (Çıkış yaparken kullanılır)
+  void clear() => loadJson(const {});
 }

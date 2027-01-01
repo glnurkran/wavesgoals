@@ -12,6 +12,8 @@ import '../l10n/app_language.dart';
 /// - Yakıt katsayıları: IMO MEPC.391(81) Ek 2; metanol için MEPC.308(73)
 
 class FuelType {
+  /// Kayıtlarda kullanılan, dilden bağımsız ad.
+  final String id;
   final String _turkishName;
   final String _englishName;
 
@@ -22,6 +24,7 @@ class FuelType {
   final double lowerHeatingValue;
 
   const FuelType._(
+    this.id,
     this._turkishName,
     this._englishName,
     this.co2Factor,
@@ -30,14 +33,23 @@ class FuelType {
 
   String get name => tr(_turkishName, _englishName);
 
-  static const hfo = FuelType._('HFO', 'HFO', 3.114, 40.2);
-  static const mgo = FuelType._('MGO / MDO', 'MGO / MDO', 3.206, 42.7);
+  static const hfo = FuelType._('hfo', 'HFO', 'HFO', 3.114, 40.2);
+  static const mgo = FuelType._('mgo', 'MGO / MDO', 'MGO / MDO', 3.206, 42.7);
 
   /// Motordan kaçan yanmamış metan (methane slip) dahil değildir.
-  static const lng = FuelType._('LNG', 'LNG', 2.750, 48.0);
-  static const methanol = FuelType._('Metanol', 'Methanol', 1.375, 19.9);
+  static const lng = FuelType._('lng', 'LNG', 'LNG', 2.750, 48.0);
+  static const methanol = FuelType._(
+    'methanol',
+    'Metanol',
+    'Methanol',
+    1.375,
+    19.9,
+  );
 
   static const values = [hfo, mgo, lng, methanol];
+
+  static FuelType? byId(String? id) =>
+      values.where((fuel) => fuel.id == id).firstOrNull;
 }
 
 /// CII referans çizgisi (a · kapasite^-c) ve sınıf sınırları.

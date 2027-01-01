@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
+import '../services/account_store.dart';
 import '../widgets/ship_fields.dart';
 import '../widgets/content_width.dart';
 
@@ -22,6 +23,7 @@ class _ShipDetailsScreenState extends State<ShipDetailsScreen> {
     if (!_formKey.currentState!.validate()) return;
     UserSession().shipName = _nameController.text.trim();
     _shipFieldsKey.currentState!.save();
+    AccountStore.save();
     Navigator.pop(context);
   }
 

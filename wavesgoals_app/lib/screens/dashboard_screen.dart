@@ -7,6 +7,7 @@ import 'profile_screen.dart';
 import 'ship_details_screen.dart';
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
+import '../services/account_store.dart';
 import '../services/emissions.dart';
 import '../utils/format.dart';
 import '../widgets/content_width.dart';
@@ -22,8 +23,17 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final _fuelController = NumberController();
-  final _distanceController = NumberController();
+  final _fuelController = NumberController(UserSession().dailyFuelTons);
+  final _distanceController = NumberController(UserSession().dailyDistanceNm);
+
+  /// Girilen değerleri hesaba yazar; sonraki açılışta hazır gelirler.
+  void _saveInputs() {
+    setState(() {});
+    UserSession()
+      ..dailyFuelTons = _fuelController.number
+      ..dailyDistanceNm = _distanceController.number;
+    AccountStore.save();
+  }
 
   @override
   void dispose() {
@@ -363,7 +373,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         filled: true,
         fillColor: Colors.white,
       ),
-      onChanged: (_) => setState(() {}),
+      onChanged: (_) => _saveInputs(),
     );
   }
 
@@ -916,18 +926,18 @@ class _FooterLegalSection extends StatelessWidget {
               """
 Bu sürüm bir prototiptir ve sunucusu yoktur.
 
-- Girdiğiniz bilgiler yalnızca uygulama açıkken cihazınızın belleğinde tutulur. Çıkış yaptığınızda veya uygulamayı kapattığınızda silinir.
+- Hesabınız ve girdiğiniz bilgiler bu cihazda saklanır. Çıkış yapmak bunları silmez; profildeki "Hesabı Sil" düğmesi siler.
 - Uygulama bu bilgileri hiçbir yere göndermez. Oluşturduğunuz PDF'leri paylaşmak sizin seçiminizdir.
-- Şifreniz doğrulanmaz ve saklanmaz.
-- Uygulama ek bir şifreleme yapmaz ve bir güvenlik denetiminden geçmemiştir.
+- Şifrenizin kendisi saklanmaz, yalnızca geri döndürülemeyen bir özeti tutulur. Unutulursa sıfırlanamaz.
+- Diğer bilgiler ek şifreleme olmadan saklanır. Uygulama bir güvenlik denetiminden geçmemiştir.
           """,
               """
 This is a prototype and has no server.
 
-- The information you enter is kept only in your device's memory while the app is open. It is deleted when you log out or close the app.
+- Your account and the information you enter are stored on this device. Logging out does not delete them; the "Delete Account" button in your profile does.
 - The app does not send this information anywhere. Sharing the PDFs you create is your choice.
-- Your password is not checked or stored.
-- The app adds no encryption of its own and has not had a security audit.
+- The password itself is not stored, only a one-way hash of it. A forgotten password cannot be reset.
+- Other information is stored without extra encryption. The app has not had a security audit.
           """,
             ),
           ),
@@ -990,16 +1000,16 @@ This is a prototype and has no server.
                 """
 KVKK BİLGİLENDİRMESİ
 
-Kayıt formu IMO numarası, gemi bilgileri, e-posta ve şifre ister. Bu bilgiler cihazın belleğinde işlenir; şifre saklanmaz, hiçbiri bir sunucuya aktarılmaz ve oturum kapanınca silinir.
+Kayıt formu IMO numarası, gemi bilgileri, e-posta ve şifre ister. Bu bilgiler yalnızca bu cihazda saklanır; şifrenin kendisi yerine özeti tutulur ve hiçbiri bir sunucuya aktarılmaz. Profildeki "Hesabı Sil" düğmesi hepsini siler.
 
-Bu metin hukuki bir aydınlatma metni değildir. Uygulama gerçek kullanıcı verisi saklamaya başlamadan önce 6698 sayılı Kanun'a uygun bir metin hazırlanmalıdır.
+Bu metin hukuki bir aydınlatma metni değildir. Uygulama gerçek kullanıcılara açılmadan önce 6698 sayılı Kanun'a uygun bir metin hazırlanmalıdır.
             """,
                 """
 DATA PROTECTION NOTICE
 
-The sign-up form asks for an IMO number, ship details, an email address and a password. These are processed in the device's memory; the password is not stored, nothing is sent to a server, and everything is deleted when the session ends.
+The sign-up form asks for an IMO number, ship details, an email address and a password. These are stored only on this device; a hash is kept instead of the password, and nothing is sent to a server. The "Delete Account" button in your profile deletes everything.
 
-This is not a legal privacy notice. Before the app starts storing real user data, a notice that complies with Turkish Law No. 6698 (KVKK) must be prepared.
+This is not a legal privacy notice. Before the app is opened to real users, a notice that complies with Turkish Law No. 6698 (KVKK) must be prepared.
             """,
               ),
             ),
@@ -1012,14 +1022,14 @@ This is not a legal privacy notice. Before the app starts storing real user data
 GİZLİLİK
 
 - Uygulama konumunuzu kullanmaz.
-- Yakıt ve mesafe verileriniz saklanmaz, istatistik için toplanmaz.
+- Yakıt ve mesafe verileriniz yalnızca bu cihazda saklanır, istatistik için toplanmaz.
 - Reklam veya izleme aracı yoktur.
             """,
                 """
 PRIVACY
 
 - The app does not use your location.
-- Your fuel and distance data is not stored or collected for statistics.
+- Your fuel and distance data is stored only on this device and is not collected for statistics.
 - There are no ads or trackers.
             """,
               ),

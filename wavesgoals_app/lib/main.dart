@@ -3,8 +3,18 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n/app_language.dart';
 import 'screens/splash_screen.dart';
+import 'services/account_store.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await AccountStore.restore();
+  } catch (error, stack) {
+    // Kayıtlar okunamazsa uygulama boş ekranda kalmasın, girişten başlasın.
+    FlutterError.reportError(
+      FlutterErrorDetails(exception: error, stack: stack),
+    );
+  }
   runApp(const MarineImpactApp());
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dashboard_screen.dart';
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
+import '../services/account_store.dart';
 import '../widgets/content_width.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -102,6 +103,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         : () {
                             // Seviyeyi kaydet
                             UserSession().level = _level;
+                            AccountStore.save();
 
                             Navigator.pushAndRemoveUntil(
                               context,

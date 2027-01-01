@@ -12,7 +12,7 @@
 
 > **Not:** WavesGoals, [GDG BANÜ AppJam] için geliştirilmiş bir **prototiptir**. Arayüz ve
 > akışlar çalışır durumdadır; skor IMO'nun CII formülüyle günlük veriden tahmin edilir ve
-> sunucu, veritabanı ya da gerçek kimlik doğrulama henüz yoktur. Ayrıntılar için
+> sunucu yoktur; hesaplar yalnızca cihazda saklanır. Ayrıntılar için
 > [Mevcut Durum](#-mevcut-durum) bölümüne bakın.
 
 ## 📌 Proje Vizyonu
@@ -105,9 +105,9 @@ AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/t
 | Arayüz akışı (Splash → Giriş/Kayıt → Dashboard → modüller) | ✅ Çalışıyor |
 | MIS, CO₂ ve EU ETS hesapları | ✅ Çalışıyor (IMO katsayılarıyla, günlük veriden tahmin; karbon fiyatı varsayımdır) |
 | PDF sertifika üretimi ve paylaşımı | ✅ Çalışıyor |
-| Kimlik doğrulama | ⚠️ Simülasyon: şifre kontrol edilmez, kayıtlar kalıcı değildir (yalnızca bellekte `UserSession`) |
+| Kimlik doğrulama | ✅ Cihazda: şifre PBKDF2 özetiyle kontrol edilir, oturum açık kalır. ⚠️ Sunucu yok; hesap başka cihazdan açılamaz, unutulan şifre sıfırlanamaz |
 | Güvenlik raporu | ✅ PDF üretilir; uygulama raporu kimseye göndermez, yanıtlar kullanıcının beyanıdır |
-| Veri güvenliği | ⚠️ Sunucu yok, veriler yalnızca bellekte; ek şifreleme veya güvenlik denetimi yok |
+| Veri güvenliği | ⚠️ Veriler yalnızca cihazda; şifre özeti dışında ek şifreleme veya güvenlik denetimi yok |
 | Yapay zekâ | ❌ Yok; hesaplar sabit formüllerledir |
 | Liman teşvikleri | ⚠️ Örnek (statik) veri |
 | Canlı haber akışı (`lib/services/news_service.dart`) | 🔌 Yazıldı, henüz bir ekrana bağlanmadı |
@@ -120,6 +120,7 @@ AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/t
 
 - **Framework:** Flutter 3.38 / Dart 3.10 (Android, iOS, Web, Windows, macOS, Linux)
 - **Durum yönetimi:** `StatefulWidget` + tekil (singleton) `UserSession` modeli
+- **Kalıcı veri:** `AccountStore` (`shared_preferences`); hesap, gemi bilgileri, son girilen değerler, güvenlik listesi ve dil
 - **Paketler:** `pdf`, `printing` (sertifika), `google_maps_flutter` (rota haritası), `http` + `xml` (RSS haber servisi)
 - **Tasarım:** Material 3, deniz mavisi tonlarında özel tema (`lib/main.dart`)
 
@@ -127,7 +128,7 @@ AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/t
 wavesgoals_app/
 ├── lib/
 │   ├── main.dart                # Uygulama girişi ve tema
-│   ├── models/user_session.dart # Oturum verisi (bellekte)
+│   ├── models/user_session.dart # Açık oturumun verisi
 │   ├── services/news_service.dart
 │   └── screens/                 # Tüm ekranlar
 ├── assets/                      # Logo ve arka plan görselleri
@@ -173,14 +174,13 @@ Her push ve pull request'te bu iki komut GitHub Actions ile otomatik çalışır
 
 ## 📈 Yol Haritası
 
-- [ ] Gerçek kimlik doğrulama ve kalıcı veri (ör. Firebase Auth + Firestore)
+- [ ] Sunucu tabanlı hesap ve eşitleme (ör. Firebase Auth + Firestore); değişecek yer `lib/services/account_store.dart`
 - [ ] `NewsService` ile canlı denizcilik haber akışının Dashboard'a bağlanması
 - [ ] Rota haritası ekranının uygulama akışına eklenmesi
 - [ ] Yıllık toplam veriyle CII hesabı ve güncel karbon fiyatı
 - [ ] **AI-Route:** Hava ve deniz durumuna göre rota optimizasyonu
 - [ ] **IoT entegrasyonu:** Gemi sensörlerinden canlı telemetri
 - [ ] **Doğrulanabilir sertifika:** QR / imza ile doğrulanabilen PDF raporlar
-- [ ] Dil seçiminin kalıcı olması
 
 ---
 

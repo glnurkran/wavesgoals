@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wavesgoals/l10n/app_language.dart';
 import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/calculator_screen.dart';
@@ -36,6 +37,8 @@ const _screens = <String, Widget>{
 
 /// Taşan her satır veya sütun Flutter'da hata üretir ve testi düşürür.
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   setUpAll(() async {
     final roboto = FontLoader('Roboto')
       ..addFont(rootBundle.load('assets/fonts/Roboto-Regular.ttf'))

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/calculator_screen.dart';
 import 'package:wavesgoals/screens/certificate_screen.dart';
@@ -10,6 +11,7 @@ import 'package:wavesgoals/screens/login_screen.dart';
 import 'package:wavesgoals/screens/port_incentives_screen.dart';
 import 'package:wavesgoals/screens/profile_screen.dart';
 import 'package:wavesgoals/screens/register_screen.dart';
+import 'package:wavesgoals/services/account_store.dart';
 import 'package:wavesgoals/services/certificate_pdf.dart';
 import 'package:wavesgoals/services/emissions.dart';
 import 'package:wavesgoals/services/risk_report_pdf.dart';
@@ -20,10 +22,29 @@ void usePhoneScreen(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<void> settleFor(WidgetTester tester, int milliseconds) async {
-  for (var t = 0; t < milliseconds; t += 50) {
+/// Şifre özeti ayrı bir isolate'te hesaplandığı için gerçek zaman da geçmeli.
+Future<void> pumpUntil(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await tester.pump(const Duration(milliseconds: 50));
   }
+  expect(finder, findsWidgets);
+}
+
+/// 9074729 / deneme1 hesabını açar ve oturumu kapatır.
+Future<void> createAccount(WidgetTester tester) async {
+  UserSession()
+    ..imoNumber = '9074729'
+    ..shipName = 'Martı'
+    ..shipType = ShipType.tanker
+    ..fuelType = FuelType.hfo
+    ..capacity = 60000;
+  await tester.runAsync(() async {
+    expect(await AccountStore.register('deneme1'), isTrue);
+    await AccountStore.logout();
+  });
 }
 
 void main() {
@@ -36,31 +57,103 @@ void main() {
     await roboto.load();
   });
 
-  setUp(() => UserSession().clear());
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AccountStore.hashIterations = 1;
+    UserSession().clear();
+  });
 
-  testWidgets('Giriş oturumu doldurur, çıkış giriş ekranına döner', (
+  testWidgets('Yanlış şifre reddedilir, doğru şifre kayıtlı gemiyi getirir', (
     tester,
   ) async {
     usePhoneScreen(tester);
+    await createAccount(tester);
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.enterText(find.byType(TextFormField).at(0), '9074729');
-    await tester.enterText(find.byType(TextFormField).at(1), 'test');
+    await tester.enterText(find.byType(TextFormField).at(1), 'yanlis1');
     await tester.tap(find.text('Giriş Yap'));
-    await settleFor(tester, 2000);
-    expect(find.byType(DashboardScreen), findsOneWidget);
-    expect(UserSession().imoNumber, '9074729');
+    await pumpUntil(tester, find.textContaining('şifre hatalı'));
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(UserSession().imoNumber, isNull);
 
+    await tester.enterText(find.byType(TextFormField).at(1), 'deneme1');
+    await tester.tap(find.text('Giriş Yap'));
+    await pumpUntil(tester, find.byType(DashboardScreen));
+    await tester.pumpAndSettle();
+    expect(find.text('Martı'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(0), '30');
     await tester.tap(find.byType(CircleAvatar).first);
     await tester.pumpAndSettle();
     expect(find.text('IMO: 9074729'), findsOneWidget);
-
     await tester.ensureVisible(find.text('Oturumu Kapat'));
     await tester.tap(find.text('Oturumu Kapat'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.byType(DashboardScreen), findsNothing);
-    expect(find.byType(ProfileScreen), findsNothing);
     expect(UserSession().imoNumber, isNull);
+
+    // Çıkış hesabı silmez; girilen yakıt da hatırlanır.
+    final success = await tester.runAsync(
+      () => AccountStore.login('9074729', 'deneme1'),
+    );
+    expect(success, isTrue);
+    expect(UserSession().dailyFuelTons, 30);
+  });
+
+  testWidgets('Aynı IMO ile ikinci hesap açılamaz', (tester) async {
+    await createAccount(tester);
+    UserSession()
+      ..imoNumber = '9074729'
+      ..shipName = 'Başka Gemi';
+    expect(
+      await tester.runAsync(() => AccountStore.register('farkli1')),
+      isFalse,
+    );
+    expect(
+      await tester.runAsync(() => AccountStore.login('9074729', 'deneme1')),
+      isTrue,
+    );
+    expect(UserSession().shipName, 'Martı');
+  });
+
+  testWidgets('Hesabı Sil onay ister ve hesabı cihazdan kaldırır', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    await createAccount(tester);
+    await tester.runAsync(() => AccountStore.login('9074729', 'deneme1'));
+    await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
+    await tester.ensureVisible(find.text('Hesabı Sil'));
+    await tester.tap(find.text('Hesabı Sil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vazgeç'));
+    await tester.pumpAndSettle();
+    expect(await AccountStore.exists('9074729'), isTrue);
+
+    await tester.tap(find.text('Hesabı Sil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hesabı Sil').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(await AccountStore.exists('9074729'), isFalse);
+  });
+
+  testWidgets('Şifremi unuttum yalnızca onayla hesabı siler', (tester) async {
+    usePhoneScreen(tester);
+    await createAccount(tester);
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.tap(find.text('Şifremi unuttum'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Önce bu cihazda'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), '9074729');
+    await tester.tap(find.text('Şifremi unuttum'));
+    await tester.pumpAndSettle();
+    expect(await AccountStore.exists('9074729'), isTrue);
+    await tester.tap(find.text('Hesabı Sil'));
+    await tester.pumpAndSettle();
+    expect(await AccountStore.exists('9074729'), isFalse);
   });
 
   testWidgets('Kayıt geçersiz IMO ve e-postayı reddeder', (tester) async {
@@ -104,7 +197,7 @@ void main() {
     await tester.enterText(fields.at(4), 'deneme1');
     await tester.ensureVisible(find.text('Kayıt Ol'));
     await tester.tap(find.text('Kayıt Ol'));
-    await settleFor(tester, 2000);
+    await pumpUntil(tester, find.text('Başlayalım'));
     expect(UserSession().shipType, ShipType.tanker);
     expect(UserSession().fuelType, FuelType.lng);
     expect(UserSession().capacity, 60000);

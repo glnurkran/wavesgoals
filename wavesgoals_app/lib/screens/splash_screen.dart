@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
+import '../models/user_session.dart';
 import 'dart:async';
+import 'dashboard_screen.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -16,9 +18,16 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      // Açık kalan oturum varsa giriş ekranı atlanır.
+      final imo = UserSession().imoNumber;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        MaterialPageRoute(
+          builder: (_) => imo == null
+              ? const LoginScreen()
+              : DashboardScreen(imoNumber: imo),
+        ),
       );
     });
   }

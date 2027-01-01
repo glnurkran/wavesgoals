@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
+import '../services/account_store.dart';
 import '../utils/format.dart';
 import 'login_screen.dart';
 import 'ship_details_screen.dart';
+import '../widgets/confirm_deletion.dart';
 import '../widgets/content_width.dart';
 import '../widgets/language_button.dart';
 
@@ -21,6 +23,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
       MaterialPageRoute(builder: (_) => const ShipDetailsScreen()),
     );
     if (mounted) setState(() {});
+  }
+
+  /// Oturumu kapatan işlemi bekleyip giriş ekranına döner.
+  Future<void> _leave(Future<void> action) async {
+    await action;
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
+  Future<void> _deleteAccount() async {
+    final imo = UserSession().imoNumber;
+    if (imo == null) return;
+    final confirmed = await confirmAccountDeletion(
+      context,
+      tr(
+        '$imo hesabı ve kayıtlı gemi bilgileri bu cihazdan silinecek. Bu işlem geri alınamaz.',
+        'Account $imo and its saved ship details will be deleted from this device. This cannot be undone.',
+      ),
+    );
+    if (confirmed) await _leave(AccountStore.delete(imo));
   }
 
   @override
@@ -128,8 +153,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _bilgiSatiri(
                       context.tr("Verileriniz", "Your data"),
                       context.tr(
-                        "Uygulama kapanınca silinir",
-                        "Deleted when the app closes",
+                        "Bu cihazda saklanıyor",
+                        "Stored on this device",
                       ),
                       Icons.info_outline,
                     ),
@@ -152,14 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       borderRadius: BorderRadius.circular(15),
                     ),
                   ),
-                  onPressed: () {
-                    // Session'ı temizle
-                    UserSession().clear();
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                      (route) => false,
-                    );
-                  },
+                  onPressed: () => _leave(AccountStore.logout()),
                   child: Text(
                     context.tr("Oturumu Kapat", "Log Out"),
                     style: TextStyle(color: Colors.redAccent),
@@ -167,6 +185,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
+            TextButton(
+              onPressed: _deleteAccount,
+              child: Text(
+                context.tr('Hesabı Sil', 'Delete Account'),
+                style: const TextStyle(color: Colors.blueGrey),
+              ),
+            ),
+            const SizedBox(height: 20),
           ],
         ),
       ),

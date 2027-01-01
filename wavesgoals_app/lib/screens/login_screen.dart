@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'register_screen.dart';
 import 'dashboard_screen.dart';
 import '../l10n/app_language.dart';
-import '../models/user_session.dart';
+import '../services/account_store.dart';
 import '../utils/validators.dart';
+import '../widgets/confirm_deletion.dart';
 import '../widgets/content_width.dart';
 import '../widgets/language_button.dart';
 
@@ -20,28 +21,57 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>(); // Form validasyonu için anahtar
   bool _isLoading = false;
 
-  void _login() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
-
-      // Simüle edilmiş ağ gecikmesi
-      await Future.delayed(const Duration(seconds: 1));
-
-      if (mounted) {
-        setState(() => _isLoading = false);
-        final imo = _imoController.text.trim();
-        UserSession()
-          ..clear()
-          ..imoNumber = imo;
-        // Başarılı giriş sonrası Dashboard'a yönlendir
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DashboardScreen(imoNumber: imo),
-          ),
-        );
-      }
+  Future<void> _login() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isLoading = true);
+    final imo = _imoController.text.trim();
+    final success = await AccountStore.login(imo, _passwordController.text);
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    if (!success) {
+      _showMessage(
+        tr(
+          'IMO numarası veya şifre hatalı, ya da bu cihazda hesap yok.',
+          'Wrong IMO number or password, or no account on this device.',
+        ),
+      );
+      return;
     }
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => DashboardScreen(imoNumber: imo)),
+    );
+  }
+
+  void _showMessage(String message) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+
+  /// Sunucu olmadığı için şifre sıfırlanamaz; hesap silinip yeniden açılabilir.
+  Future<void> _forgotPassword() async {
+    final imo = _imoController.text.trim();
+    if (validateImo(imo) != null || !await AccountStore.exists(imo)) {
+      if (!mounted) return;
+      _showMessage(
+        tr(
+          'Önce bu cihazda hesabı olan bir IMO numarası girin.',
+          'First enter an IMO number that has an account on this device.',
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final confirmed = await confirmAccountDeletion(
+      context,
+      tr(
+        'Şifreniz yalnızca bu cihazda olduğu için sıfırlanamaz. $imo hesabını ve kayıtlı gemi bilgilerini silip yeniden kayıt olabilirsiniz. Bu işlem geri alınamaz.',
+        'Your password exists only on this device, so it cannot be reset. You can delete account $imo with its saved ship details and sign up again. This cannot be undone.',
+      ),
+    );
+    if (!confirmed) return;
+    await AccountStore.delete(imo);
+    if (!mounted) return;
+    _showMessage(tr('Hesap silindi.', 'Account deleted.'));
   }
 
   @override
@@ -220,18 +250,19 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             const SizedBox(height: 15),
-                            Text(
-                              context.tr(
-                                "Prototip sürüm: şifre doğrulanmaz ve saklanmaz. Başka yerde kullandığınız bir şifreyi girmeyin.",
-                                "Prototype: the password is not checked or stored. Do not enter a password you use elsewhere.",
-                              ),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.blueGrey,
-                                fontSize: 12,
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _isLoading ? null : _forgotPassword,
+                                child: Text(
+                                  context.tr(
+                                    'Şifremi unuttum',
+                                    'Forgot password',
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 25),
+                            const SizedBox(height: 15),
 
                             Container(
                               width: double.infinity,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'onboarding_screen.dart';
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
+import '../services/account_store.dart';
 import '../utils/validators.dart';
 import '../widgets/ship_fields.dart';
 import '../widgets/content_width.dart';
@@ -23,34 +24,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _shipFieldsKey = GlobalKey<ShipFieldsState>();
   bool _isLoading = false;
 
-  void _register() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
+  Future<void> _register() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isLoading = true);
 
-      // Kayıt simülasyonu
-      await Future.delayed(const Duration(seconds: 1));
+    final imo = _imoController.text.trim();
+    final session = UserSession()
+      ..clear()
+      ..imoNumber = imo
+      ..email = _emailController.text.trim()
+      ..shipName = _shipNameController.text.trim();
+    _shipFieldsKey.currentState!.save();
 
-      if (mounted) {
-        setState(() => _isLoading = false);
-
-        // Session'a kaydet
-        final session = UserSession();
-        session.imoNumber = _imoController.text.trim();
-        session.email = _emailController.text.trim();
-        session.shipName = _shipNameController.text.trim();
-        _shipFieldsKey.currentState!.save();
-
-        // Kayıt başarılı, onboarding'e gönder
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (context) =>
-                OnboardingScreen(imoNumber: _imoController.text.trim()),
+    final created = await AccountStore.register(_passwordController.text);
+    if (!created) session.clear();
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    if (!created) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(
+              'Bu IMO numarasıyla bu cihazda zaten bir hesap var.',
+              'This device already has an account with this IMO number.',
+            ),
           ),
-          (route) => false,
-        );
-      }
+        ),
+      );
+      return;
     }
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => OnboardingScreen(imoNumber: imo)),
+      (route) => false,
+    );
   }
 
   @override
@@ -180,8 +188,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 15),
                     Text(
                       context.tr(
-                        "Prototip sürüm: şifre doğrulanmaz ve saklanmaz. Başka yerde kullandığınız bir şifreyi girmeyin.",
-                        "Prototype: the password is not checked or stored. Do not enter a password you use elsewhere.",
+                        'Hesabınız yalnızca bu cihazda saklanır. Şifreniz unutulursa sıfırlanamaz.',
+                        'Your account is stored only on this device. A forgotten password cannot be reset.',
                       ),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.blueGrey, fontSize: 12),
