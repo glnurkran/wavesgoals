@@ -24,16 +24,16 @@ void main() {
     }
   });
 
-  test('Aynı şifre farklı özet üretir, yalnızca doğru şifre eşleşir', () {
-    final first = PasswordHash.create('deneme1', iterations: 10);
-    final second = PasswordHash.create('deneme1', iterations: 10);
+  test('Aynı şifre farklı özet üretir, yalnızca doğru şifre eşleşir', () async {
+    final first = await PasswordHash.create('deneme1', iterations: 10);
+    final second = await PasswordHash.create('deneme1', iterations: 10);
     expect(first.hash, isNot(second.hash));
 
     final restored = PasswordHash.fromJson(
       jsonDecode(jsonEncode(first.toJson())) as Map<String, dynamic>,
     );
-    expect(restored.matches('deneme1'), isTrue);
-    expect(restored.matches('Deneme1'), isFalse);
-    expect(restored.matches(''), isFalse);
+    expect(await restored.matches('deneme1'), isTrue);
+    expect(await restored.matches('Deneme1'), isFalse);
+    expect(await restored.matches(''), isFalse);
   });
 }

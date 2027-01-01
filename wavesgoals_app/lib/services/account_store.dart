@@ -46,11 +46,17 @@ class AccountStore {
   static Future<bool> register(String password) async {
     final imo = UserSession().imoNumber!;
     if (await exists(imo)) return false;
-    final hash = await compute(_hashPassword, (password, hashIterations));
+    final hash = await PasswordHash.create(
+      password,
+      iterations: hashIterations,
+    );
     final preferences = await _preferences;
     await preferences.setString(
       _accountKey(imo),
-      jsonEncode({'password': hash, 'session': UserSession().toJson()}),
+      jsonEncode({
+        'password': hash.toJson(),
+        'session': UserSession().toJson(),
+      }),
     );
     await preferences.setString(_currentKey, imo);
     return true;
@@ -62,10 +68,10 @@ class AccountStore {
     final preferences = await _preferences;
     final account = _read(preferences, imo);
     if (account == null) return false;
-    final valid = await compute(_checkPassword, (
+    final hash = PasswordHash.fromJson(
       account['password'] as Map<String, dynamic>,
-      password,
-    ));
+    );
+    final valid = await hash.matches(password);
     if (!valid) return false;
     UserSession().loadJson(account['session'] as Map<String, dynamic>);
     await preferences.setString(_currentKey, imo);
@@ -111,9 +117,3 @@ class AccountStore {
     }
   }
 }
-
-Map<String, dynamic> _hashPassword((String, int) input) =>
-    PasswordHash.create(input.$1, iterations: input.$2).toJson();
-
-bool _checkPassword((Map<String, dynamic>, String) input) =>
-    PasswordHash.fromJson(input.$1).matches(input.$2);

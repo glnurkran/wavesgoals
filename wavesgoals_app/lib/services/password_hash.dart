@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import 'derive_key_io.dart' if (dart.library.js_interop) 'derive_key_web.dart';
+
 /// Şifrenin kendisi yerine saklanan, geri döndürülemeyen özet
 /// (PBKDF2-HMAC-SHA256, RFC 8018).
 class PasswordHash {
@@ -15,21 +17,21 @@ class PasswordHash {
 
   const PasswordHash(this.iterations, this.salt, this.hash);
 
-  factory PasswordHash.create(
+  static Future<PasswordHash> create(
     String password, {
     int iterations = defaultIterations,
-  }) {
+  }) async {
     final random = Random.secure();
     final salt = List.generate(16, (_) => random.nextInt(256));
     return PasswordHash(
       iterations,
       salt,
-      pbkdf2(utf8.encode(password), salt, iterations),
+      await deriveKey(utf8.encode(password), salt, iterations),
     );
   }
 
-  bool matches(String password) {
-    final other = pbkdf2(utf8.encode(password), salt, iterations);
+  Future<bool> matches(String password) async {
+    final other = await deriveKey(utf8.encode(password), salt, iterations);
     // Süre farkı ipucu vermesin diye bütün baytlar karşılaştırılır.
     var difference = other.length ^ hash.length;
     for (var i = 0; i < min(other.length, hash.length); i++) {
