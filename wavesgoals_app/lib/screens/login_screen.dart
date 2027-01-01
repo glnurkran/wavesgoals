@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'register_screen.dart';
 import 'dashboard_screen.dart';
+import '../models/user_session.dart';
+import '../utils/validators.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -24,12 +26,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (mounted) {
         setState(() => _isLoading = false);
+        final imo = _imoController.text.trim();
+        UserSession()
+          ..clear()
+          ..imoNumber = imo;
         // Başarılı giriş sonrası Dashboard'a yönlendir
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) =>
-                DashboardScreen(imoNumber: _imoController.text),
+            builder: (context) => DashboardScreen(imoNumber: imo),
           ),
         );
       }
@@ -117,18 +122,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _imoController,
                     keyboardType: TextInputType.number,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'IMO Numarası gereklidir';
-                      }
-                      if (value.length < 7) {
-                        return 'Geçerli bir IMO numarası giriniz (min 7 hane)';
-                      }
-                      return null;
-                    },
+                    validator: validateImo,
                     decoration: InputDecoration(
                       labelText: "IMO Numarası",
-                      hintText: "Örn: 9245678",
+                      hintText: "Örn: 9074729",
                       prefixIcon: const Icon(
                         Icons.directions_boat,
                         color: Color(0xFF023E8A),

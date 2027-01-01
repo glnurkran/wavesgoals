@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'icerik_ekran.dart';
 import 'certificate_screen.dart';
+import '../models/user_session.dart';
 import 'profile_screen.dart'; // Profil ekranı için gerekli
 
 class AnaEkran extends StatelessWidget {
@@ -286,8 +287,9 @@ class AnaEkran extends StatelessWidget {
             MaterialPageRoute(
               builder: (context) => CertificateScreen(
                 guncelSkor: canliPuan,
-                gemiAdi: "MV Gemini Flash",
-                yakitTipi: "Yeşil Metanol",
+                gemiAdi: UserSession().shipName ?? "Gemi adı girilmedi",
+                imoNumber: UserSession().imoNumber ?? "-",
+                yakitTipi: UserSession().fuelType ?? "Belirtilmedi",
               ),
             ),
           );

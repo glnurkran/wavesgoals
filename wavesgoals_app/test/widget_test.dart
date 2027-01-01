@@ -6,8 +6,9 @@ import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/login_screen.dart';
 
 void main() {
-  testWidgets('Splash ekranı uygulama adını gösterir ve girişe geçer',
-      (WidgetTester tester) async {
+  testWidgets('Splash ekranı uygulama adını gösterir ve girişe geçer', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const MarineImpactApp());
 
     expect(find.text('WavesGoals'), findsOneWidget);
@@ -19,14 +20,15 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('Giriş formu boş gönderilince doğrulama hatası verir',
-      (WidgetTester tester) async {
+  testWidgets('Giriş formu boş gönderilince doğrulama hatası verir', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
 
     await tester.tap(find.text('Giriş Yap'));
     await tester.pump();
 
-    expect(find.text('IMO Numarası gereklidir'), findsOneWidget);
+    expect(find.text('IMO numarası gereklidir'), findsOneWidget);
     expect(find.text('Şifre gereklidir'), findsOneWidget);
   });
 

@@ -45,13 +45,13 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 |---|---|---|
 | Açılış (Splash) | `lib/screens/splash_screen.dart` | 3 sn marka ekranı, ardından girişe yönlendirir. |
 | Giriş | `lib/screens/login_screen.dart` | IMO numarası + şifre formu (form doğrulamalı). |
-| Kayıt | `lib/screens/register_screen.dart` | IMO, e-posta, gemi adı ve gemi tipi ile kayıt. |
-| Kişiselleştirme | `lib/screens/onboarding_screen.dart` | Bilgi seviyesi seçimi (Temel / Gelişmiş / Maksimum). |
+| Kayıt | `lib/screens/register_screen.dart` | IMO (kontrol basamağı doğrulanır), e-posta, gemi adı, gemi tipi ve yakıt türü ile kayıt. |
+| Kişiselleştirme | `lib/screens/onboarding_screen.dart` | Bilgi seviyesi seçimi (Sade / Dengeli / Detaylı). |
 | Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt tüketiminden CO₂ tasarrufu, EU ETS tasarrufu ve MIS skoru hesaplar; emisyon trendi, verimlilik önerileri, deniz yaşamı farkındalığı ve sektörel haberler. |
 | Stratejik Analiz | `lib/screens/calculator_screen.dart` | Rota mesafesi, yakıt tipi ve navigasyon stratejisine (Eco-Route / Standard / Fastest) göre tüketim, vergi tasarrufu ve CII uyarısı. |
 | P&I Sigorta Risk Analizi | `lib/screens/insurance_risk_screen.dart` | Güvenlik kriterlerine göre risk skoru ve sigortacıya rapor gönderme akışı. |
 | Yeşil Liman Avantajları | `lib/screens/port_incentives_screen.dart` | MIS eşiğine göre liman indirimleri (Rotterdam, Singapur, Ambarlı). |
-| MIS Sertifikası | `lib/screens/certificate_screen.dart` | Gemi bilgisi ve skorla PDF sertifika üretip paylaşır (`pdf` + `printing`). |
+| MIS Sertifikası | `lib/screens/certificate_screen.dart` | Gemi bilgisi ve skorla PDF sertifika üretip paylaşır; en az 64 puan (B sınıfı) gerekir (`pdf` + `printing`). |
 | Profil | `lib/screens/profile_screen.dart` | Oturumdaki gemi bilgileri ve çıkış. |
 
 ### MIS skorlama mantığı (Dashboard)

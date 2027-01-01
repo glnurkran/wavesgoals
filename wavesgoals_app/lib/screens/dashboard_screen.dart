@@ -4,13 +4,12 @@ import 'certificate_screen.dart';
 import 'port_incentives_screen.dart';
 import 'insurance_risk_screen.dart';
 import 'profile_screen.dart';
+import '../models/user_session.dart';
+import '../utils/validators.dart';
 
 class DashboardScreen extends StatefulWidget {
   final String imoNumber;
-  const DashboardScreen({
-    super.key,
-    this.imoNumber = "9245678",
-  }); // Varsayılan değer, geçiş aşamasında hata almamak için
+  const DashboardScreen({super.key, required this.imoNumber});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -24,13 +23,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   double etsSavings = 0.0;
   double co2Saved = 0.0;
   Color scoreColor = Colors.grey; // Başlangıç rengi
+  String? _fuelError;
 
   // --- HESAPLAMA FONKSIYONU ---
   void _calculateMetrics(String value) {
-    if (value.isEmpty) return;
-    double input = double.tryParse(value) ?? 0;
+    final input = parsePositiveNumber(value);
 
     setState(() {
+      if (input == null) {
+        // Geçersiz girişte eski sonuç ekranda kalmasın.
+        _fuelError = value.trim().isEmpty ? null : "0'dan büyük bir sayı girin";
+        yakitTuketimi = co2Saved = etsSavings = 0;
+        impactScore = 0;
+        shipClass = "-";
+        scoreColor = Colors.grey;
+        return;
+      }
+      _fuelError = null;
       yakitTuketimi = input;
       co2Saved = input * 3.11 * 0.15;
       etsSavings = co2Saved * 85;
@@ -57,6 +66,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final session = UserSession();
+    final shipName = session.shipName ?? "Gemi adı girilmedi";
+
     return Scaffold(
       appBar: AppBar(
         leading: Padding(
@@ -98,11 +110,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 shipClass: shipClass,
                 color: scoreColor,
                 imoNumber: widget.imoNumber,
+                shipName: shipName,
               ),
               const SizedBox(height: 20),
 
               TextField(
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
@@ -110,6 +125,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 decoration: InputDecoration(
                   labelText: "Günlük Yakıt Tüketimi (Ton)",
+                  errorText: _fuelError,
                   labelStyle: const TextStyle(
                     color: Color(0xFF023E8A),
                     fontWeight: FontWeight.bold,
@@ -170,7 +186,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 "Analitik & Optimizasyon",
                 "Metanol vs Fuel Oil Kıyaslama",
                 Icons.compare_arrows,
-                CalculatorScreen(dailyFuelConsumption: yakitTuketimi),
+                CalculatorScreen(
+                  dailyFuelConsumption: yakitTuketimi > 0 ? yakitTuketimi : null,
+                ),
                 Colors.blueGrey,
               ),
               _buildMenuButton(
@@ -194,12 +212,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _buildMenuButton(
                 context,
                 "MIS Dijital Sertifika",
-                "Resmi Uyum Raporu (PDF)",
+                "Skor Belgesi (PDF)",
                 Icons.verified_user,
                 CertificateScreen(
                   guncelSkor: impactScore,
-                  gemiAdi: "MV Green Voyager",
-                  yakitTipi: "Yeşil Metanol",
+                  gemiAdi: shipName,
+                  imoNumber: widget.imoNumber,
+                  yakitTipi: session.fuelType ?? "Belirtilmedi",
                 ),
                 const Color(0xFF2ECC71),
               ),
@@ -391,19 +410,15 @@ class _VisualScoreCard extends StatelessWidget {
   final int score;
   final String shipClass;
   final Color color;
-  // imoNumber widget içinden alınacağı için buraya parametre olarak geçmeye gerek yok,
-  // ancak VisualScoreCard stateful widget içinde olmadığı için parent widget'tan alması lazım.
-  // Burada DashboardScreenState içindeki build metodunda kullanılıyor, bu yüzden widget.imoNumber'a erişim var.
-  // Fakat _VisualScoreCard ayrı bir sınıf olduğu için ona parametre geçmemiz lazım.
-
-  // Düzeltme: Ana widget'a (DashboardScreen) parametre olarak gelen imoNumber'ı buraya da aktaralım.
   final String imoNumber;
+  final String shipName;
 
   const _VisualScoreCard({
     required this.score,
     required this.shipClass,
     required this.color,
-    this.imoNumber = "9245678", // Default
+    required this.imoNumber,
+    required this.shipName,
   });
 
   @override
@@ -441,9 +456,9 @@ class _VisualScoreCard extends StatelessWidget {
             style: TextStyle(color: Colors.white70),
           ),
           const SizedBox(height: 5),
-          const Text(
-            "MV Green Voyager",
-            style: TextStyle(
+          Text(
+            shipName,
+            style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
               fontSize: 18,
@@ -467,7 +482,9 @@ class _VisualScoreCard extends StatelessWidget {
             ),
           ),
           Text(
-            "Durum: ${score > 70 ? 'Mükemmel' : 'Geliştirilmeli'} (Sınıf $shipClass)",
+            shipClass == "-"
+                ? "Skor için yakıt tüketimini girin"
+                : "Durum: ${score > 70 ? 'Mükemmel' : 'Geliştirilmeli'} (Sınıf $shipClass)",
             style: const TextStyle(color: Colors.white, fontSize: 14),
           ),
         ],

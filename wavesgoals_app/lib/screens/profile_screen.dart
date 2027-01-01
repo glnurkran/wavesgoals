@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/user_session.dart';
+import 'login_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -9,8 +10,8 @@ class ProfileScreen extends StatelessWidget {
     // Session'dan verileri çek
     final session = UserSession();
     final String imoNo = session.imoNumber ?? "Tanımsız";
-    final String shipName = session.shipName ?? "Misafir Gemi";
-    final String shipType = session.shipType ?? "Belirsiz";
+    final String shipName = session.shipName ?? "Gemi adı girilmedi";
+    final String shipType = session.shipType ?? "Belirtilmedi";
     final String secilenSeviye = session.level ?? "Standart";
 
     return Scaffold(
@@ -66,6 +67,11 @@ class ProfileScreen extends StatelessWidget {
               child: Column(
                 children: [
                   _bilgiSatiri("Gemi Tipi", shipType, Icons.directions_boat),
+                  _bilgiSatiri(
+                    "Yakıt Türü",
+                    session.fuelType ?? "Belirtilmedi",
+                    Icons.local_gas_station_outlined,
+                  ),
                   _bilgiSatiri(
                     "Öğrenme Modu",
                     secilenSeviye,
@@ -129,7 +135,10 @@ class ProfileScreen extends StatelessWidget {
                 onPressed: () {
                   // Session'ı temizle
                   UserSession().clear();
-                  Navigator.of(context).popUntil((route) => route.isFirst);
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    (route) => false,
+                  );
                 },
                 child: const Text(
                   "Oturumu Kapat",

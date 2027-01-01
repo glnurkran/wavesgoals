@@ -45,12 +45,17 @@ class _InsuranceRiskScreenState extends State<InsuranceRiskScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(color: Colors.blueAccent),
+      // Geri tuşu yükleme penceresini kapatırsa aşağıdaki pop() ekranı kapatır.
+      builder: (context) => const PopScope(
+        canPop: false,
+        child: Center(
+          child: CircularProgressIndicator(color: Colors.blueAccent),
+        ),
       ),
     );
 
     Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
       Navigator.pop(context); // Yükleme kapansın
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

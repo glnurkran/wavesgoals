@@ -11,6 +11,7 @@ class UserSession {
   String? email;
   String? shipName;
   String? shipType;
+  String? fuelType;
   String? level; // Sade, Dengeli, Detaylı
 
   // Verileri temizleme metodu (Çıkış yaparken kullanılır)
@@ -19,6 +20,7 @@ class UserSession {
     email = null;
     shipName = null;
     shipType = null;
+    fuelType = null;
     level = null;
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'onboarding_screen.dart';
 import '../models/user_session.dart';
+import '../utils/validators.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -15,6 +16,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _shipNameController = TextEditingController();
   String? _selectedShipType;
+  String? _selectedFuelType;
 
   final List<String> _shipTypes = [
     'Yük Gemisi',
@@ -24,6 +26,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     'Balıkçı Gemisi',
     'Diğer',
   ];
+  final List<String> _fuelTypes = ['HFO', 'MGO / MDO', 'LNG', 'Metanol'];
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
 
@@ -39,17 +42,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
         // Session'a kaydet
         final session = UserSession();
-        session.imoNumber = _imoController.text;
-        session.email = _emailController.text;
-        session.shipName = _shipNameController.text;
+        session.imoNumber = _imoController.text.trim();
+        session.email = _emailController.text.trim();
+        session.shipName = _shipNameController.text.trim();
         session.shipType = _selectedShipType;
+        session.fuelType = _selectedFuelType;
 
         // Kayıt başarılı, onboarding'e gönder
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
             builder: (context) =>
-                OnboardingScreen(imoNumber: _imoController.text),
+                OnboardingScreen(imoNumber: _imoController.text.trim()),
           ),
           (route) => false,
         );
@@ -110,14 +114,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   _buildInputField(
                     controller: _imoController,
-                    label: "IMO No veya Cüzdan No",
+                    label: "IMO Numarası",
                     icon: Icons.badge_outlined,
-                    validator: (value) {
-                      if (value == null || value.isEmpty)
-                        return 'Bu alan zorunludur';
-                      if (value.length < 5) return 'Geçerli bir değer giriniz';
-                      return null;
-                    },
+                    keyboardType: TextInputType.number,
+                    validator: validateImo,
                   ),
                   const SizedBox(height: 15),
 
@@ -126,56 +126,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     label: "Gemi İsmi",
                     icon: Icons.directions_boat_outlined,
                     validator: (value) {
-                      if (value == null || value.isEmpty)
+                      if (value == null || value.trim().isEmpty) {
                         return 'Gemi ismi zorunludur';
+                      }
                       return null;
                     },
                   ),
                   const SizedBox(height: 15),
 
-                  DropdownButtonFormField<String>(
-                    value: _selectedShipType,
-                    decoration: InputDecoration(
-                      labelText: "Gemi Türü",
-                      prefixIcon: const Icon(
-                        Icons.category_outlined,
-                        color: Color(0xFF023E8A),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.9),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: const BorderSide(color: Colors.transparent),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: const BorderSide(
-                          color: Color(0xFF023E8A),
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                    items: _shipTypes.map((String type) {
-                      return DropdownMenuItem<String>(
-                        value: type,
-                        child: Text(type),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _selectedShipType = newValue;
-                      });
-                    },
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Lütfen gemi türünü seçiniz';
-                      }
-                      return null;
-                    },
+                  _buildDropdown(
+                    label: "Gemi Türü",
+                    icon: Icons.category_outlined,
+                    items: _shipTypes,
+                    errorText: 'Lütfen gemi türünü seçiniz',
+                    onChanged: (value) => _selectedShipType = value,
+                  ),
+                  const SizedBox(height: 15),
+
+                  _buildDropdown(
+                    label: "Yakıt Türü",
+                    icon: Icons.local_gas_station_outlined,
+                    items: _fuelTypes,
+                    errorText: 'Lütfen yakıt türünü seçiniz',
+                    onChanged: (value) => _selectedFuelType = value,
                   ),
                   const SizedBox(height: 15),
 
@@ -184,13 +157,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     label: "E-posta Adresi",
                     icon: Icons.email_outlined,
                     keyboardType: TextInputType.emailAddress,
-                    validator: (value) {
-                      if (value == null || value.isEmpty)
-                        return 'E-posta zorunludur';
-                      if (!value.contains('@'))
-                        return 'Geçerli bir e-posta giriniz';
-                      return null;
-                    },
+                    validator: validateEmail,
                   ),
                   const SizedBox(height: 15),
 
@@ -200,10 +167,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     icon: Icons.lock_outline,
                     obscureText: true,
                     validator: (value) {
-                      if (value == null || value.isEmpty)
+                      if (value == null || value.isEmpty) {
                         return 'Şifre zorunludur';
-                      if (value.length < 6)
+                      }
+                      if (value.length < 6) {
                         return 'Şifre en az 6 karakter olmalı';
+                      }
                       return null;
                     },
                   ),
@@ -269,23 +238,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
       obscureText: obscureText,
       keyboardType: keyboardType,
       validator: validator,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, color: const Color(0xFF023E8A)),
-        filled: true,
-        fillColor: Colors.white.withOpacity(0.9),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: Colors.transparent),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: Color(0xFF023E8A), width: 2),
-        ),
+      decoration: _inputDecoration(label, icon),
+    );
+  }
+
+  Widget _buildDropdown({
+    required String label,
+    required IconData icon,
+    required List<String> items,
+    required String errorText,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return DropdownButtonFormField<String>(
+      isExpanded: true,
+      decoration: _inputDecoration(label, icon),
+      items: items
+          .map((item) => DropdownMenuItem(value: item, child: Text(item)))
+          .toList(),
+      onChanged: onChanged,
+      validator: (value) => value == null ? errorText : null,
+    );
+  }
+
+  InputDecoration _inputDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: const Color(0xFF023E8A)),
+      filled: true,
+      fillColor: Colors.white.withOpacity(0.9),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: const BorderSide(color: Colors.transparent),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: const BorderSide(color: Color(0xFF023E8A), width: 2),
       ),
     );
   }

@@ -24,3 +24,4 @@ flutter:
   assets:
     - assets/ship_background.jpg
     - assets/images/
+    - assets/fonts/

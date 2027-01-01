@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/validators.dart';
 
 class CalculatorScreen extends StatefulWidget {
   final double? dailyFuelConsumption;
@@ -27,6 +28,13 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _calculateResults());
   }
 
+  @override
+  void dispose() {
+    _distanceController.dispose();
+    _consumptionController.dispose();
+    super.dispose();
+  }
+
   // Stratejik Veriler ve Seçimler
   String selectedRoute = "Standard";
   double taxSavings = 45500;
@@ -36,11 +44,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   // --- STRATEJİK ANALİZ MOTORU ---
   void _runStrategicAnalysis() {
-    if (_distanceController.text.isEmpty ||
-        _consumptionController.text.isEmpty) {
+    if (parsePositiveNumber(_distanceController.text) == null ||
+        parsePositiveNumber(_consumptionController.text) == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Lütfen tüm alanları doldurun!"),
+          content: Text("Mesafe ve tüketim için 0'dan büyük sayılar girin."),
           backgroundColor: Colors.red,
         ),
       );
@@ -50,22 +58,26 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(color: Colors.white),
-            const SizedBox(height: 20),
-            const Text(
-              "AI Stratejik Analiz Yapılıyor...",
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                decoration: TextDecoration.none,
-                fontSize: 16,
+      // Geri tuşu yükleme penceresini kapatırsa aşağıdaki pop() ekranı kapatır.
+      builder: (context) => const PopScope(
+        canPop: false,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: Colors.white),
+              SizedBox(height: 20),
+              Text(
+                "AI Stratejik Analiz Yapılıyor...",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  decoration: TextDecoration.none,
+                  fontSize: 16,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -88,9 +100,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   void _calculateResults() {
     setState(() {
-      final double distance = double.tryParse(_distanceController.text) ?? 0;
+      final double distance =
+          parsePositiveNumber(_distanceController.text) ?? 0;
       final double consumption =
-          double.tryParse(_consumptionController.text) ?? 0;
+          parsePositiveNumber(_consumptionController.text) ?? 0;
 
       double efficiencyMultiplier = 1.0;
       if (selectedRoute == "Eco-Route (Lowest Emission)") {
@@ -100,7 +113,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       }
 
       // Dinamik Skor Hesaplama (Consumption / Distance)
-      if (distance > 0) {
+      if (distance > 0 && consumption > 0) {
         double ratio = consumption / distance;
         if (ratio <= 0.2) {
           sustainabilityScore = "A+";
@@ -356,7 +369,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       child: TextField(
         controller: controller,
-        keyboardType: TextInputType.number,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => _calculateResults(),
         decoration: InputDecoration(
           prefixIcon: Icon(icon, color: const Color(0xFF023E8A)),
