@@ -44,14 +44,15 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 | Ekran | Dosya | Ne yapar? |
 |---|---|---|
 | Açılış (Splash) | `lib/screens/splash_screen.dart` | 1 sn marka ekranı; açık oturum varsa ana ekrana, yoksa girişe yönlendirir. |
-| Giriş | `lib/screens/login_screen.dart` | IMO numarası + şifre formu (form doğrulamalı). |
+| Giriş | `lib/screens/login_screen.dart` | IMO numarası ve şifre; "Örnek veriyle dene" hesap açmadan, kaydedilmeyen örnek bir gemiyle gezdirir. |
 | Kayıt | `lib/screens/register_screen.dart` | IMO (kontrol basamağı doğrulanır), e-posta, gemi adı, gemi tipi, kapasite ve yakıt türü ile kayıt. |
 | Gemi Bilgileri | `lib/screens/ship_details_screen.dart` | Skor için gereken gemi bilgilerini girme ve düzenleme. |
 | Kişiselleştirme | `lib/screens/onboarding_screen.dart` | Ana ekranın ayrıntı düzeyi: Sade (skor, emisyon, maliyet, öneri), Dengeli (+ A–E çizelgesi), Detaylı (+ hesap adımları ve regülasyon). Profilden değiştirilir. |
+| Ana menü | `lib/screens/home_shell.dart` | Ana Ekran, Analiz, Geçmiş ve Profil sekmeleri; telefonda altta, geniş ekranda solda. |
 | Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt ve mesafeden CO₂ emisyonu, EU ETS maliyeti, CII sınıfı ve MIS skoru hesaplar; verimlilik önerileri, deniz yaşamı farkındalığı ve regülasyon özeti. |
 | Geçmiş ve Yıllık CII | `lib/screens/history_screen.dart` | Günlük kayıtlar (ekle, düzenle, sil), skor grafiği, yıl toplamları ve kayıtlardan hesaplanan yıllık CII sınıfı. |
 | Stratejik Analiz | `lib/screens/calculator_screen.dart` | Mesafe, yakıt, hız stratejisi ve sefer kapsamına göre emisyon, EU ETS maliyeti, CII sınıfı ve standart hıza göre fark; yakıt türlerinin eşit enerjide kıyası. |
-| P&I Güvenlik Değerlendirmesi | `lib/screens/insurance_risk_screen.dart` | Kullanıcının işaretlediği güvenlik maddelerinden tamamlanma oranı ve paylaşılabilir PDF raporu. |
+| Yakıt Güvenliği Listesi | `lib/screens/insurance_risk_screen.dart` | Kullanıcının işaretlediği güvenlik maddelerinden tamamlanma oranı ve paylaşılabilir PDF raporu. |
 | Yeşil Liman Programları | `lib/screens/port_incentives_screen.dart` | Rotterdam (ESI) ve Singapur (Green Port Programme) indirimlerinin resmi koşulları ve bağlantıları; kayıtlı yakıta uyan Singapur satırı. |
 | Skor Belgesi | `lib/screens/certificate_screen.dart` | Sınıf, skor, tarih ve hesapta kullanılan verilerle PDF belge; en az C sınıfı gerekir (`pdf` + `printing`). |
 | Profil | `lib/screens/profile_screen.dart` | Oturumdaki gemi bilgileri ve çıkış. |

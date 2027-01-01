@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/cii_card.dart';
 import '../widgets/content_width.dart';
+import '../widgets/language_button.dart';
 import '../widgets/record_dialog.dart';
 import '../widgets/score_chart.dart';
 
@@ -74,6 +75,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final summary = session.yearSummary(year);
     final records = summary.records.reversed.toList();
 
+    // Grafik yıl sınırında bölünmez; yıl başında da değişim görünür.
+    final points = <ScorePoint>[
+      for (final record in session.records)
+        if (session.recordCii(record) case final result? when result.plausible)
+          (date: record.date, score: result.score, grade: result.grade),
+    ];
+
     final header = <Widget>[
       FilledButton.icon(
         onPressed: _edit,
@@ -87,6 +95,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (records.isEmpty)
         _buildEmpty()
       else ...[
+        if (points.length > 1) ...[
+          ScoreChart(points: points),
+          const SizedBox(height: 16),
+        ],
         if (years.length > 1) _buildYearPicker(years, year),
         ..._buildSummary(summary),
         const SizedBox(height: 20),
@@ -101,6 +113,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('Geçmiş ve Yıllık CII', 'History & Annual CII')),
+        actions: const [LanguageButton(color: Colors.white)],
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
@@ -156,11 +169,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final session = UserSession();
     final raw = session.yearCii(summary);
     final cii = raw != null && raw.plausible ? raw : null;
-    final points = <ScorePoint>[
-      for (final record in summary.records)
-        if (session.recordCii(record) case final result? when result.plausible)
-          (date: record.date, score: result.score, grade: result.grade),
-    ];
     final ton = context.tr('ton', 't');
     final ets = session.shipType?.etsApplies(session.capacity) ?? true;
 
@@ -236,10 +244,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         ],
       ]),
-      if (points.length > 1) ...[
-        const SizedBox(height: 16),
-        ScoreChart(points: points),
-      ],
     ];
   }
 

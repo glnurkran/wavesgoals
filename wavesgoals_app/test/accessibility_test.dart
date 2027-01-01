@@ -6,7 +6,7 @@ import 'package:wavesgoals/models/daily_record.dart';
 import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/calculator_screen.dart';
 import 'package:wavesgoals/screens/certificate_screen.dart';
-import 'package:wavesgoals/screens/dashboard_screen.dart';
+import 'package:wavesgoals/screens/home_shell.dart';
 import 'package:wavesgoals/screens/history_screen.dart';
 import 'package:wavesgoals/screens/insurance_risk_screen.dart';
 import 'package:wavesgoals/screens/login_screen.dart';
@@ -22,7 +22,7 @@ const _screens = <String, Widget>{
   'Giriş': LoginScreen(),
   'Kayıt': RegisterScreen(),
   'Kişiselleştirme': OnboardingScreen(imoNumber: '9074729'),
-  'Ana ekran': DashboardScreen(imoNumber: '9074729'),
+  'Ana ekran': HomeShell(imoNumber: '9074729'),
   'Geçmiş': HistoryScreen(),
   'Sefer analizi': CalculatorScreen(fuelTons: 30, distanceNm: 320),
   'Limanlar': PortIncentivesScreen(),
@@ -75,7 +75,7 @@ void main() {
       await tester.runAsync(
         () => precacheImage(
           const AssetImage('assets/ship_background.jpg'),
-          tester.element(find.byType(Scaffold)),
+          tester.element(find.byType(Scaffold).first),
         ),
       );
       await tester.pumpAndSettle();

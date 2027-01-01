@@ -5,6 +5,7 @@ import '../services/emissions.dart';
 import '../utils/format.dart';
 import 'ship_details_screen.dart';
 import '../widgets/content_width.dart';
+import '../widgets/language_button.dart';
 import '../widgets/number_controller.dart';
 import '../theme.dart';
 
@@ -62,6 +63,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr("Sefer Analizi", "Voyage Analysis")),
+        actions: const [LanguageButton(color: Colors.white)],
       ),
       body: Container(
         decoration: const BoxDecoration(

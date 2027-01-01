@@ -9,6 +9,7 @@ import 'package:wavesgoals/screens/calculator_screen.dart';
 import 'package:wavesgoals/screens/certificate_screen.dart';
 import 'package:wavesgoals/screens/dashboard_screen.dart';
 import 'package:wavesgoals/screens/history_screen.dart';
+import 'package:wavesgoals/screens/home_shell.dart';
 import 'package:wavesgoals/screens/insurance_risk_screen.dart';
 import 'package:wavesgoals/screens/login_screen.dart';
 import 'package:wavesgoals/screens/onboarding_screen.dart';
@@ -24,7 +25,7 @@ const _screens = <String, Widget>{
   'Giriş': LoginScreen(),
   'Kayıt': RegisterScreen(),
   'Kişiselleştirme': OnboardingScreen(imoNumber: '9074729'),
-  'Ana ekran': DashboardScreen(imoNumber: '9074729'),
+  'Ana ekran': HomeShell(imoNumber: '9074729'),
   'Geçmiş': HistoryScreen(),
   'Sefer analizi': CalculatorScreen(fuelTons: 2500, distanceNm: 12000),
   'Limanlar': PortIncentivesScreen(),
@@ -89,7 +90,7 @@ void main() {
               ];
 
             await tester.pumpWidget(MaterialApp(theme: appTheme, home: screen));
-            if (screen is DashboardScreen) {
+            if (screen is HomeShell) {
               await tester.enterText(find.byType(TextField).at(0), '250,5');
               await tester.enterText(find.byType(TextField).at(1), '320');
             }

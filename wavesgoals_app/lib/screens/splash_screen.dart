@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
 import 'dart:async';
-import 'dashboard_screen.dart';
+import 'home_shell.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -24,9 +24,8 @@ class _SplashScreenState extends State<SplashScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => imo == null
-              ? const LoginScreen()
-              : DashboardScreen(imoNumber: imo),
+          builder: (_) =>
+              imo == null ? const LoginScreen() : HomeShell(imoNumber: imo),
         ),
       );
     });

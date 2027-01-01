@@ -7,6 +7,7 @@ import 'package:wavesgoals/models/daily_record.dart';
 import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/dashboard_screen.dart';
 import 'package:wavesgoals/screens/history_screen.dart';
+import 'package:wavesgoals/screens/home_shell.dart';
 import 'package:wavesgoals/screens/profile_screen.dart';
 import 'package:wavesgoals/services/emissions.dart';
 import 'package:wavesgoals/utils/format.dart';
@@ -116,7 +117,7 @@ void main() {
   ) async {
     usePhoneScreen(tester);
     await tester.pumpWidget(
-      const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
+      const MaterialApp(home: HomeShell(imoNumber: '9074729')),
     );
     final save = find.text('Bugünü Kaydet');
     await tester.tap(save);
@@ -143,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(UserSession().records.single.fuelTons, 25);
 
-    await tester.tap(find.text('Geçmiş ve Yıllık CII'));
+    await tester.tap(find.text('Geçmiş'));
     await tester.pumpAndSettle();
     expect(find.text(formatDate(DateTime.now())), findsOneWidget);
     expect(

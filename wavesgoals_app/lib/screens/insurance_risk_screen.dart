@@ -47,7 +47,7 @@ class _InsuranceRiskScreenState extends State<InsuranceRiskScreen> {
       backgroundColor: const Color(0xFFF4F7F9),
       appBar: AppBar(
         title: Text(
-          context.tr("P&I Güvenlik Değerlendirmesi", "P&I Safety Assessment"),
+          context.tr("Yakıt Güvenliği Listesi", "Fuel Safety Checklist"),
         ),
       ),
       body: SingleChildScrollView(
@@ -95,8 +95,8 @@ class _InsuranceRiskScreenState extends State<InsuranceRiskScreen> {
               const SizedBox(height: 8),
               Text(
                 context.tr(
-                  "Uygulama raporu kimseye göndermez; sigortacınıza siz iletirsiniz.",
-                  "The app does not send the report to anyone; you share it with your insurer yourself.",
+                  "Uygulama raporu kimseye göndermez; kiminle paylaşacağınıza siz karar verirsiniz.",
+                  "The app does not send the report to anyone; you decide who to share it with.",
                 ),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: mutedText),

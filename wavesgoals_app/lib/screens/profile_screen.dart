@@ -186,10 +186,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     _bilgiSatiri(
                       context.tr("Verileriniz", "Your data"),
-                      context.tr(
-                        "Bu cihazda saklanıyor",
-                        "Stored on this device",
-                      ),
+                      session.isDemo
+                          ? context.tr(
+                              "Örnek veri, kaydedilmez",
+                              "Sample data, not saved",
+                            )
+                          : context.tr(
+                              "Bu cihazda saklanıyor",
+                              "Stored on this device",
+                            ),
                       Icons.info_outline,
                     ),
                   ],
@@ -213,19 +218,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   onPressed: () => _leave(AccountStore.logout()),
                   child: Text(
-                    context.tr("Oturumu Kapat", "Log Out"),
+                    session.isDemo
+                        ? context.tr("Örnekten Çık", "Leave Sample")
+                        : context.tr("Oturumu Kapat", "Log Out"),
                     style: TextStyle(color: dangerText),
                   ),
                 ),
               ),
             ),
-            TextButton(
-              onPressed: _deleteAccount,
-              child: Text(
-                context.tr('Hesabı Sil', 'Delete Account'),
-                style: const TextStyle(color: mutedText),
+            if (!session.isDemo)
+              TextButton(
+                onPressed: _deleteAccount,
+                child: Text(
+                  context.tr('Hesabı Sil', 'Delete Account'),
+                  style: const TextStyle(color: mutedText),
+                ),
               ),
-            ),
             const SizedBox(height: 20),
           ],
         ),

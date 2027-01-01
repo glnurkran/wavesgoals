@@ -9,6 +9,8 @@ import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/calculator_screen.dart';
 import 'package:wavesgoals/screens/certificate_screen.dart';
 import 'package:wavesgoals/screens/dashboard_screen.dart';
+import 'package:wavesgoals/screens/history_screen.dart';
+import 'package:wavesgoals/screens/home_shell.dart';
 import 'package:wavesgoals/screens/insurance_risk_screen.dart';
 import 'package:wavesgoals/screens/login_screen.dart';
 import 'package:wavesgoals/screens/port_incentives_screen.dart';
@@ -20,6 +22,7 @@ import 'package:wavesgoals/services/certificate_pdf.dart';
 import 'package:wavesgoals/services/emissions.dart';
 import 'package:wavesgoals/services/risk_report_pdf.dart';
 import 'package:wavesgoals/widgets/pdf_button.dart';
+import 'package:wavesgoals/widgets/score_chart.dart';
 
 void usePhoneScreen(WidgetTester tester) {
   tester.view.physicalSize = const Size(412, 915);
@@ -171,8 +174,8 @@ void main() {
     await tester.tap(find.text('Kayıt Ol'));
     await tester.pump();
     expect(find.text('IMO numarası 7 rakamdan oluşmalıdır'), findsOneWidget);
-    expect(find.text('Geçerli bir e-posta giriniz'), findsOneWidget);
-    expect(find.text('Lütfen yakıt türünü seçiniz'), findsOneWidget);
+    expect(find.text('Geçerli bir e-posta girin'), findsOneWidget);
+    expect(find.text('Lütfen yakıt türünü seçin'), findsOneWidget);
   });
 
   testWidgets('Kayıt gemi bilgilerini oturuma yazar', (tester) async {
@@ -217,7 +220,7 @@ void main() {
       ..fuelType = FuelType.hfo
       ..capacity = 60000;
     await tester.pumpWidget(
-      const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
+      const MaterialApp(home: HomeShell(imoNumber: '9074729')),
     );
     await tester.enterText(find.byType(TextField).at(0), '30');
     await tester.enterText(find.byType(TextField).at(1), '320');
@@ -234,8 +237,7 @@ void main() {
     expect(find.text('93,4 ton'), findsOneWidget);
     expect(find.text('8.066 €'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Sefer Analizi'));
-    await tester.tap(find.text('Sefer Analizi'));
+    await tester.tap(find.text('Analiz'));
     await tester.pumpAndSettle();
     expect(find.text('${cii.grade.label} (${cii.score} puan)'), findsOneWidget);
     expect(find.text('93,4 ton'), findsOneWidget);
@@ -651,5 +653,58 @@ void main() {
     expect(tester.takeException(), isStateError);
     expect(find.textContaining('PDF oluşturulamadı'), findsOneWidget);
     expect(find.text('İndir'), findsOneWidget);
+  });
+
+  testWidgets('Örnek veriyle gezilir, hiçbir şey kaydedilmez', (tester) async {
+    usePhoneScreen(tester);
+    // Aynı IMO ile gerçek hesap varsa örnek onun verisini değiştirmemeli.
+    await createAccount(tester);
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.tap(find.text('Örnek veriyle dene'));
+    await tester.pumpAndSettle();
+    expect(find.text('Örnek Gemi'), findsOneWidget);
+    expect(find.textContaining('Durum:'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), '28');
+    await tester.pump();
+
+    await tester.tap(find.text('Geçmiş'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScoreChart), findsOneWidget);
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hesabı Sil'), findsNothing);
+    expect(find.text('Örnekten Çık'), findsOneWidget);
+
+    await tester.tap(find.text('Ana Ekran'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hesap Aç'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RegisterScreen), findsOneWidget);
+    expect(UserSession().shipType, isNull);
+
+    await tester.runAsync(() => AccountStore.login('9074729', 'deneme1'));
+    expect(UserSession().shipName, 'Martı');
+    expect(UserSession().records, isEmpty);
+  });
+
+  testWidgets('Geri tuşu önce ana ekrana döner; geniş ekranda menü soldadır', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeShell(imoNumber: '9074729')),
+    );
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.text('Geçmiş'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HistoryScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsOneWidget);
+
+    tester.view.physicalSize = const Size(1280, 800);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
   });
 }

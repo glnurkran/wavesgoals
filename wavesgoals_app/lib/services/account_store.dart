@@ -82,7 +82,7 @@ class AccountStore {
   static Future<void> save() async {
     final session = UserSession();
     final imo = session.imoNumber;
-    if (imo == null) return;
+    if (imo == null || session.isDemo) return;
     final data = session.toJson();
     final preferences = await _preferences;
     final account = _read(preferences, imo);

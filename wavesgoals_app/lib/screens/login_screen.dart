@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'register_screen.dart';
-import 'dashboard_screen.dart';
+import 'home_shell.dart';
 import '../l10n/app_language.dart';
+import '../models/user_session.dart';
 import '../services/account_store.dart';
+import '../services/demo_data.dart';
 import '../utils/validators.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/content_width.dart';
@@ -48,7 +50,18 @@ class _LoginScreenState extends State<LoginScreen> {
     TextInput.finishAutofillContext();
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => DashboardScreen(imoNumber: imo)),
+      MaterialPageRoute(builder: (_) => HomeShell(imoNumber: imo)),
+    );
+  }
+
+  /// Hesap açmadan, kaydedilmeyen örnek bir gemiyle gezdirir.
+  void _startDemo() {
+    loadDemoSession();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => HomeShell(imoNumber: UserSession().imoNumber!),
+      ),
     );
   }
 
@@ -313,7 +326,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   child: Text.rich(
                                     TextSpan(
                                       text: context.tr(
-                                        "Henüz hesabın yok mu? ",
+                                        "Hesabınız yok mu? ",
                                         "No account yet? ",
                                       ),
                                       style: TextStyle(
@@ -334,6 +347,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                         ),
                                       ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Center(
+                                child: OutlinedButton.icon(
+                                  onPressed: _isLoading ? null : _startDemo,
+                                  icon: const Icon(Icons.play_circle_outline),
+                                  label: Text(
+                                    context.tr(
+                                      'Örnek veriyle dene',
+                                      'Try with sample data',
                                     ),
                                   ),
                                 ),

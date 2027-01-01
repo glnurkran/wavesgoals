@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'calculator_screen.dart';
 import 'certificate_screen.dart';
-import 'history_screen.dart';
 import 'port_incentives_screen.dart';
 import 'insurance_risk_screen.dart';
-import 'profile_screen.dart';
+import 'login_screen.dart';
+import 'register_screen.dart';
 import 'ship_details_screen.dart';
 import '../l10n/app_language.dart';
 import '../models/daily_record.dart';
@@ -159,13 +158,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => _open(const ProfileScreen()),
-          icon: const Icon(Icons.account_circle, size: 32),
-          tooltip: context.tr('Profil', 'Profile'),
-        ),
         title: Text(context.tr('Ana Ekran', 'Dashboard')),
-        centerTitle: true,
         actions: const [LanguageButton(color: Colors.white)],
       ),
       body: Container(
@@ -176,241 +169,296 @@ class _DashboardScreenState extends State<DashboardScreen> {
             colors: [Color(0xFFCAF0F8), Color(0xFFF4F9FD)],
           ),
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: ContentWidth(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _VisualScoreCard(
-                  cii: cii,
-                  missingReason: _missingScoreReason(
-                    shipType,
-                    fuelTons,
-                    distanceNm,
-                    session.rawDailyCii(year),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final entry = <Widget>[
+              if (session.isDemo) _buildDemoBanner(),
+              _VisualScoreCard(
+                cii: cii,
+                missingReason: _missingScoreReason(
+                  shipType,
+                  fuelTons,
+                  distanceNm,
+                  session.rawDailyCii(year),
+                ),
+                imoNumber: widget.imoNumber,
+                shipName: shipName,
+              ),
+              const SizedBox(height: 20),
+
+              if (shipType == null || fuelType == null) ...[
+                FilledButton.icon(
+                  onPressed: () => _open(const ShipDetailsScreen()),
+                  icon: const Icon(Icons.directions_boat),
+                  label: Text(
+                    context.tr("Gemi Bilgilerini Gir", "Enter Ship Details"),
                   ),
-                  imoNumber: widget.imoNumber,
-                  shipName: shipName,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF023E8A),
+                    minimumSize: const Size(double.infinity, 50),
+                  ),
                 ),
                 const SizedBox(height: 20),
+              ],
 
-                if (shipType == null || fuelType == null) ...[
-                  FilledButton.icon(
-                    onPressed: () => _open(const ShipDetailsScreen()),
-                    icon: const Icon(Icons.directions_boat),
-                    label: Text(
-                      context.tr("Gemi Bilgilerini Gir", "Enter Ship Details"),
+              _buildNumberField(
+                context.tr(
+                  "Günlük Yakıt Tüketimi (Ton)",
+                  "Daily Fuel Consumption (t)",
+                ),
+                Icons.gas_meter,
+                _fuelController,
+                maxDailyFuelTons,
+              ),
+              const SizedBox(height: 12),
+              _buildNumberField(
+                context.tr("Günlük Mesafe (Deniz Mili)", "Daily Distance (nm)"),
+                Icons.explore,
+                _distanceController,
+                maxDailyDistanceNm,
+              ),
+              const SizedBox(height: 12),
+              _buildSaveButton(cii),
+              const SizedBox(height: 6),
+              Text(
+                _historySummary(year),
+                style: const TextStyle(fontSize: 12, color: mutedText),
+              ),
+
+              const SizedBox(height: 20),
+
+              Row(
+                children: [
+                  _StatCard(
+                    title: context.tr(
+                      "Günlük CO₂ Emisyonu",
+                      "Daily CO₂ Emissions",
                     ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF023E8A),
-                      minimumSize: const Size(double.infinity, 50),
-                    ),
+                    value: co2 == null
+                        ? "-"
+                        : context.tr(
+                            "${formatNumber(co2, decimals: 1)} ton",
+                            "${formatNumber(co2, decimals: 1)} t",
+                          ),
+                    icon: Icons.cloud_outlined,
+                    color: Colors.blueGrey,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(width: 16),
+                  _StatCard(
+                    title: context.tr(
+                      "Günlük EU ETS Maliyeti",
+                      "Daily EU ETS Cost",
+                    ),
+                    value: !etsApplies
+                        ? context.tr("Kapsam dışı", "Out of scope")
+                        : ghg == null
+                        ? "-"
+                        : "${formatNumber(etsCost(ghg, VoyageScope.insideEu, year, session.carbonPrice))} €",
+                    icon: Icons.euro,
+                    color: Colors.blue,
+                  ),
                 ],
-
-                _buildNumberField(
-                  context.tr(
-                    "Günlük Yakıt Tüketimi (Ton)",
-                    "Daily Fuel Consumption (t)",
-                  ),
-                  Icons.gas_meter,
-                  _fuelController,
-                  maxDailyFuelTons,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                context.tr(
+                  "EU ETS maliyeti AB limanları arası sefer ve ton başına "
+                      "${formatNumber(UserSession().carbonPrice)} € karbon fiyatı varsayar; metan ve azot oksit dahildir. "
+                      "5.000 GT altındaki gemiler kapsam dışıdır.",
+                  "EU ETS cost assumes a voyage between EU ports and a carbon price of €${formatNumber(UserSession().carbonPrice)} per tonne; methane and nitrous oxide are included. Ships under 5,000 GT are out of scope.",
                 ),
-                const SizedBox(height: 12),
-                _buildNumberField(
-                  context.tr(
-                    "Günlük Mesafe (Deniz Mili)",
-                    "Daily Distance (nm)",
-                  ),
-                  Icons.explore,
-                  _distanceController,
-                  maxDailyDistanceNm,
-                ),
-                const SizedBox(height: 12),
-                _buildSaveButton(cii),
+                style: TextStyle(fontSize: 12, color: mutedText),
+              ),
 
-                const SizedBox(height: 20),
-
-                Row(
-                  children: [
-                    _StatCard(
-                      title: context.tr(
-                        "Günlük CO₂ Emisyonu",
-                        "Daily CO₂ Emissions",
-                      ),
-                      value: co2 == null
-                          ? "-"
-                          : context.tr(
-                              "${formatNumber(co2, decimals: 1)} ton",
-                              "${formatNumber(co2, decimals: 1)} t",
-                            ),
-                      icon: Icons.cloud_outlined,
-                      color: Colors.blueGrey,
-                    ),
-                    const SizedBox(width: 16),
-                    _StatCard(
-                      title: context.tr(
-                        "Günlük EU ETS Maliyeti",
-                        "Daily EU ETS Cost",
-                      ),
-                      value: !etsApplies
-                          ? context.tr("Kapsam dışı", "Out of scope")
-                          : ghg == null
-                          ? "-"
-                          : "${formatNumber(etsCost(ghg, VoyageScope.insideEu, year, session.carbonPrice))} €",
-                      icon: Icons.euro,
-                      color: Colors.blue,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
+              if (cii != null && level == DetailLevel.simple) ...[
+                const SizedBox(height: 4),
                 Text(
                   context.tr(
-                    "EU ETS maliyeti AB limanları arası sefer ve ton başına "
-                        "${formatNumber(UserSession().carbonPrice)} € karbon fiyatı varsayar; metan ve azot oksit dahildir. "
-                        "5.000 GT altındaki gemiler kapsam dışıdır.",
-                    "EU ETS cost assumes a voyage between EU ports and a carbon price of €${formatNumber(UserSession().carbonPrice)} per tonne; methane and nitrous oxide are included. Ships under 5,000 GT are out of scope.",
+                    "Skor, günlük veriden yapılan bir tahmindir.",
+                    "The score is an estimate from daily data.",
                   ),
                   style: TextStyle(fontSize: 12, color: mutedText),
                 ),
-
-                if (cii != null && level == DetailLevel.simple) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    context.tr(
-                      "Skor, günlük veriden yapılan bir tahmindir.",
-                      "The score is an estimate from daily data.",
-                    ),
-                    style: TextStyle(fontSize: 12, color: mutedText),
-                  ),
-                ],
-                if (cii != null && level != DetailLevel.simple)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child: CiiCard(
-                      title: context.tr(
-                        "Karbon Yoğunluğu (CII $year)",
-                        "Carbon Intensity (CII $year)",
-                      ),
-                      cii: cii,
-                      note: context.tr(
-                        "Birim: g CO₂ / (${shipType!.capacityUnit} · deniz mili). Resmi sınıf bir yılın toplam "
-                            "verisiyle ve yalnızca 5.000 GT ve üzeri gemilere verilir; bu sonuç "
-                            "günlük veriden tahmindir.",
-                        "Unit: g CO₂ / (${shipType.capacityUnit} · nm). The official rating uses a full year of data and only covers ships of 5,000 GT and above; this is an estimate from daily data.",
-                      ),
-                    ),
-                  ),
-                if (co2 != null && level == DetailLevel.detailed)
-                  _CalculationSteps(
-                    fuel: fuelType!,
-                    fuelTons: fuelTons!,
-                    distanceNm: distanceNm,
-                    capacity: capacity,
-                    shipType: shipType,
-                    cii: cii,
-                    ghg: ghg!,
-                    year: year,
-                  ),
-                const SizedBox(height: 25),
-
-                if (cii != null)
-                  _EfficiencyTips(
-                    cii: cii,
-                    fuelTons: fuelTons!,
-                    etsPerTon: etsApplies
-                        ? etsCost(
-                            ghg! / fuelTons,
-                            VoyageScope.insideEu,
-                            year,
-                            session.carbonPrice,
-                          )
-                        : null,
-                  ),
-                const SizedBox(height: 25),
-
-                Text(
-                  context.tr("Araçlar", "Tools"),
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0D1B2A),
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                _buildMenuButton(
-                  context,
-                  context.tr("Geçmiş ve Yıllık CII", "History & Annual CII"),
-                  _historySummary(year),
-                  Icons.timeline,
-                  const HistoryScreen(),
-                  const Color(0xFF0277BD),
-                ),
-                _buildMenuButton(
-                  context,
-                  context.tr("Sefer Analizi", "Voyage Analysis"),
-                  context.tr(
-                    "Sefer, hız ve yakıt karşılaştırması",
-                    "Compare voyages, speeds and fuels",
-                  ),
-                  Icons.compare_arrows,
-                  CalculatorScreen(fuelTons: fuelTons, distanceNm: distanceNm),
-                  Colors.blueGrey,
-                ),
-                _buildMenuButton(
-                  context,
-                  context.tr("Yeşil Limanlar", "Green Ports"),
-                  context.tr(
-                    "Rotterdam ve Singapur indirim koşulları",
-                    "Discount terms in Rotterdam and Singapore",
-                  ),
-                  Icons.map,
-                  const PortIncentivesScreen(),
-                  Colors.orange,
-                ),
-                _buildMenuButton(
-                  context,
-                  context.tr(
-                    "P&I Güvenlik Değerlendirmesi",
-                    "P&I Safety Assessment",
-                  ),
-                  context.tr(
-                    "Öz değerlendirme listesi ve PDF",
-                    "Self-assessment checklist and PDF",
-                  ),
-                  Icons.admin_panel_settings,
-                  const InsuranceRiskScreen(),
-                  const Color(0xFF023E8A),
-                ),
-
-                _buildMenuButton(
-                  context,
-                  context.tr("Skor Belgesi", "Score Certificate"),
-                  context.tr(
-                    "C sınıfı ve üzeri için PDF",
-                    "PDF for class C and above",
-                  ),
-                  Icons.verified_user,
-                  const CertificateScreen(),
-                  const Color(0xFF2ECC71),
-                ),
-
-                if (level != DetailLevel.simple)
-                  _MarineLifeAwareness(score: cii?.score),
-                if (level == DetailLevel.detailed) const _RegulationSummary(),
-                const SizedBox(height: 30),
-                const _FooterLegalSection(),
-                const SizedBox(height: 20),
               ],
-            ),
-          ),
+            ];
+            final results = <Widget>[
+              if (cii != null && level != DetailLevel.simple)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: CiiCard(
+                    title: context.tr(
+                      "Karbon Yoğunluğu (CII $year)",
+                      "Carbon Intensity (CII $year)",
+                    ),
+                    cii: cii,
+                    note: context.tr(
+                      "Birim: g CO₂ / (${shipType!.capacityUnit} · deniz mili). Resmi sınıf bir yılın toplam "
+                          "verisiyle ve yalnızca 5.000 GT ve üzeri gemilere verilir; bu sonuç "
+                          "günlük veriden tahmindir.",
+                      "Unit: g CO₂ / (${shipType.capacityUnit} · nm). The official rating uses a full year of data and only covers ships of 5,000 GT and above; this is an estimate from daily data.",
+                    ),
+                  ),
+                ),
+              if (co2 != null && level == DetailLevel.detailed)
+                _CalculationSteps(
+                  fuel: fuelType!,
+                  fuelTons: fuelTons!,
+                  distanceNm: distanceNm,
+                  capacity: capacity,
+                  shipType: shipType,
+                  cii: cii,
+                  ghg: ghg!,
+                  year: year,
+                ),
+              if (cii != null)
+                _EfficiencyTips(
+                  cii: cii,
+                  fuelTons: fuelTons!,
+                  etsPerTon: etsApplies
+                      ? etsCost(
+                          ghg! / fuelTons,
+                          VoyageScope.insideEu,
+                          year,
+                          session.carbonPrice,
+                        )
+                      : null,
+                ),
+            ];
+            final tools = <Widget>[
+              Text(
+                context.tr("Araçlar", "Tools"),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF0D1B2A),
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              _buildMenuButton(
+                context,
+                context.tr("Yeşil Limanlar", "Green Ports"),
+                context.tr(
+                  "Rotterdam ve Singapur indirim koşulları",
+                  "Discount terms in Rotterdam and Singapore",
+                ),
+                Icons.map,
+                const PortIncentivesScreen(),
+                Colors.orange,
+              ),
+              _buildMenuButton(
+                context,
+                context.tr("Yakıt Güvenliği Listesi", "Fuel Safety Checklist"),
+                context.tr(
+                  "Öz değerlendirme listesi ve PDF",
+                  "Self-assessment checklist and PDF",
+                ),
+                Icons.admin_panel_settings,
+                const InsuranceRiskScreen(),
+                const Color(0xFF023E8A),
+              ),
+
+              _buildMenuButton(
+                context,
+                context.tr("Skor Belgesi", "Score Certificate"),
+                context.tr(
+                  "C sınıfı ve üzeri için PDF",
+                  "PDF for class C and above",
+                ),
+                Icons.verified_user,
+                const CertificateScreen(),
+                const Color(0xFF2ECC71),
+              ),
+            ];
+            final extras = <Widget>[
+              if (level != DetailLevel.simple) _MarineLifeAwareness(co2: co2),
+              if (level == DetailLevel.detailed) const _RegulationSummary(),
+            ];
+            const gap = SizedBox(height: 25);
+            Widget column(List<Widget> children) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
+            );
+
+            final wide = constraints.maxWidth >= 900;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: ContentWidth(
+                maxWidth: wide ? 1120 : 720,
+                child: Column(
+                  children: [
+                    if (wide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: column([...entry, gap, ...tools])),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: column([
+                              ...results,
+                              if (results.isNotEmpty) gap,
+                              ...extras,
+                            ]),
+                          ),
+                        ],
+                      )
+                    else
+                      column([
+                        ...entry,
+                        gap,
+                        ...results,
+                        if (results.isNotEmpty) gap,
+                        ...tools,
+                        ...extras,
+                      ]),
+                    const SizedBox(height: 30),
+                    const _FooterLegalSection(),
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
+  }
+
+  Widget _buildDemoBanner() => Container(
+    margin: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF8E1),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Colors.amber),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            context.tr(
+              "Örnek veriyle geziyorsunuz, girdikleriniz kaydedilmez.",
+              "You are browsing with sample data; nothing you enter is saved.",
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: _leaveDemo,
+          child: Text(context.tr("Hesap Aç", "Sign Up")),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _leaveDemo() async {
+    await AccountStore.logout();
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+    navigator.push(MaterialPageRoute(builder: (_) => const RegisterScreen()));
   }
 
   /// Yazılı değerleri bugünün kaydı olarak geçmişe ekler.
@@ -470,14 +518,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Geçmiş menüsünün altında yazan kısa durum.
+  /// Kaydet düğmesinin altında yazan kısa durum.
   String _historySummary(int year) {
     final session = UserSession();
     final summary = session.yearSummary(year);
     if (summary.records.isEmpty) {
       return context.tr(
-        "Günlük kayıtlar, grafik ve yıllık sınıf",
-        "Daily records, chart and annual class",
+        "Kaydettikçe Geçmiş sekmesinde grafik ve yıllık sınıf oluşur.",
+        "Saved days build your chart and annual class in the History tab.",
       );
     }
     final cii = session.yearCii(summary);
@@ -775,23 +823,42 @@ class _VisualScoreCard extends StatelessWidget {
             style: const TextStyle(color: Colors.white, fontSize: 12),
           ),
           const SizedBox(height: 10),
-          Text(
-            "${cii?.score ?? '-'}",
-            style: TextStyle(
-              fontSize: 48,
-              fontWeight: FontWeight.bold,
-              color: cii == null ? mutedText : gradeColor(cii!.grade),
+          if (cii case final cii?) ...[
+            Text(
+              "${cii.score}",
+              style: TextStyle(
+                fontSize: 48,
+                fontWeight: FontWeight.bold,
+                color: gradeColor(cii.grade),
+              ),
             ),
-          ),
-          Text(
-            cii == null
-                ? missingReason
-                : context.tr(
-                    "Durum: ${cii!.grade.description} (Sınıf ${cii!.grade.label})",
-                    "Status: ${cii!.grade.description} (Class ${cii!.grade.label})",
+            Text(
+              context.tr(
+                "Durum: ${cii.grade.description} (Sınıf ${cii.grade.label})",
+                "Status: ${cii.grade.description} (Class ${cii.grade.label})",
+              ),
+              style: const TextStyle(color: Colors.white),
+            ),
+          ] else ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.info_outline, color: Colors.white, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    missingReason,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-            style: const TextStyle(color: Colors.white, fontSize: 14),
-          ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
         ],
       ),
     );
@@ -870,7 +937,7 @@ class _CalculationSteps extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 20),
+      margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -940,14 +1007,15 @@ class _CalculationSteps extends StatelessWidget {
   );
 }
 
+/// Dörtte bir oranı: Global Carbon Budget 2024 (2014–2023 için %26).
 class _MarineLifeAwareness extends StatelessWidget {
-  final int? score;
-  const _MarineLifeAwareness({required this.score});
+  /// Günlük CO₂ (ton); girilmediyse null.
+  final double? co2;
+  const _MarineLifeAwareness({required this.co2});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(top: 20),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: const Color(0xFFE1F5FE), // Light cyan background
@@ -976,29 +1044,19 @@ class _MarineLifeAwareness extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             context.tr(
-              "Daha az yakıt yakmak, denizlerin ısınmasına ve asitlenmesine yol açan CO₂ emisyonunu azaltır.",
-              "Burning less fuel cuts the CO₂ emissions that warm and acidify the oceans.",
+              "Okyanuslar, insan kaynaklı CO₂'nin yaklaşık dörtte birini emer. Bu da suyu asitleştirir; mercanlara ve kabuklu canlılara zarar verir.",
+              "Oceans absorb about a quarter of human-made CO₂. This makes the water more acidic and harms corals and shellfish.",
             ),
-            style: const TextStyle(color: Color(0xFF455A64), fontSize: 13),
+            style: const TextStyle(color: mutedText, fontSize: 13),
           ),
-          if (score != null) ...[
-            const SizedBox(height: 15),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: LinearProgressIndicator(
-                value: score! / 100,
-                minHeight: 8,
-                backgroundColor: Colors.white,
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  Color(0xFF0277BD),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
+          if (co2 case final co2?) ...[
+            const SizedBox(height: 10),
             Text(
-              context.tr("Skorunuz: $score / 100", "Your score: $score / 100"),
+              context.tr(
+                "Girdiğiniz günün payı: yaklaşık ${formatNumber(co2 / 4, decimals: 1)} ton CO₂",
+                "Share for the day you entered: about ${formatNumber(co2 / 4, decimals: 1)} t CO₂",
+              ),
               style: const TextStyle(
-                fontSize: 12,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF01579B),
               ),

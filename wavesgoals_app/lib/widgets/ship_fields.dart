@@ -61,7 +61,7 @@ class ShipFieldsState extends State<ShipFields> {
     final value = parsePositiveNumber(text);
     if (value == null) {
       return context.tr(
-        'Örneğin 60.000 gibi bir sayı giriniz',
+        'Örneğin 60.000 gibi bir sayı girin',
         'Enter a number such as 60,000',
       );
     }
@@ -114,7 +114,7 @@ class ShipFieldsState extends State<ShipFields> {
             _shipType = value;
           }),
           validator: (value) => value == null
-              ? context.tr('Lütfen gemi türünü seçiniz', 'Select a ship type')
+              ? context.tr('Lütfen gemi türünü seçin', 'Select a ship type')
               : null,
         ),
         const SizedBox(height: 15),
@@ -149,7 +149,7 @@ class ShipFieldsState extends State<ShipFields> {
           ],
           onChanged: (value) => setState(() => _fuelType = value),
           validator: (value) => value == null
-              ? context.tr('Lütfen yakıt türünü seçiniz', 'Select a fuel type')
+              ? context.tr('Lütfen yakıt türünü seçin', 'Select a fuel type')
               : null,
         ),
         if (_fuelType == FuelType.lng) ...[

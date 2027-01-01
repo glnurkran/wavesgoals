@@ -32,7 +32,7 @@ String? validateEmail(String? value) {
   final email = value?.trim() ?? '';
   if (email.isEmpty) return tr('E-posta zorunludur', 'Email is required');
   if (!RegExp(r'^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$').hasMatch(email)) {
-    return tr('Geçerli bir e-posta giriniz', 'Enter a valid email address');
+    return tr('Geçerli bir e-posta girin', 'Enter a valid email address');
   }
   return null;
 }

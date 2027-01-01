@@ -40,6 +40,9 @@ class UserSession {
 
   UserSession._internal();
 
+  /// Örnek veriyle gezilirken true; bu oturum cihaza yazılmaz.
+  bool isDemo = false;
+
   String? imoNumber;
   String? email;
   String? shipName;
@@ -132,6 +135,7 @@ class UserSession {
   };
 
   void loadJson(Map<String, dynamic> json) {
+    isDemo = false;
     imoNumber = json['imoNumber'] as String?;
     email = json['email'] as String?;
     shipName = json['shipName'] as String?;

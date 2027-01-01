@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'dashboard_screen.dart';
+import 'home_shell.dart';
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
 import '../services/account_store.dart';
@@ -37,7 +37,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const SizedBox(height: 20),
                 Text(
                   context.tr(
-                    "Bilgileri nasıl görmek istersin?",
+                    "Bilgileri nasıl görmek istersiniz?",
                     "How would you like to see information?",
                   ),
                   style: TextStyle(
@@ -49,7 +49,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const SizedBox(height: 10),
                 Text(
                   context.tr(
-                    "Deneyimini kişiselleştirelim.",
+                    "Deneyiminizi kişiselleştirelim.",
                     "Let's personalise your experience.",
                   ),
                   style: TextStyle(fontSize: 16, color: accentText),
@@ -114,9 +114,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             Navigator.pushAndRemoveUntil(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => DashboardScreen(
-                                  imoNumber: widget.imoNumber,
-                                ),
+                                builder: (context) =>
+                                    HomeShell(imoNumber: widget.imoNumber),
                               ),
                               (route) => false,
                             );
