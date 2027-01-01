@@ -193,6 +193,15 @@ class CiiResult {
   /// A/B, B/C, C/D ve D/E sınırları; gereken CII'nin katı olarak.
   final List<double> bounds;
 
+  /// [target] sınıfına girmek için yakıtın azaltılması gereken oran (0–1).
+  /// Gemi zaten o sınıfta veya daha iyiyse 0.
+  double reductionFor(CiiGrade target) =>
+      max(0, 1 - bounds[target.index] * required / attained);
+
+  /// Aynı mesafede yakıt [factor] katına inerse çıkacak sınıf.
+  CiiGrade gradeAt(double factor) =>
+      _gradeOf(attained * factor / required, bounds);
+
   /// Gerçek bir günde görülebilecek aralık. Dışındaysa yakıt, mesafe veya
   /// kapasite yanlış yazılmıştır ya da gemi günün çoğunu limanda geçirmiştir.
   bool get plausible {
@@ -232,7 +241,17 @@ double etsGhgTons(
   return fuelTons * ((1 - slip) * burned + slip * 28);
 }
 
-/// CII uygulanmayan gemi tiplerinde ve 5.000 GT altında null döner.
+/// Bir günde girilebilecek en yüksek değerler. En büyük gemiler bile bunlara
+/// ulaşmaz; üzeri yazım hatasıdır.
+const double maxDailyFuelTons = 500;
+const double maxDailyDistanceNm = 1000;
+
+CiiGrade _gradeOf(double ratio, List<double> bounds) {
+  final index = bounds.indexWhere((bound) => ratio <= bound);
+  return index == -1 ? CiiGrade.e : CiiGrade.values[index];
+}
+
+/// Tek yakıtla yapılan yol için CII. Uygulanmayan gemilerde null döner.
 CiiResult? calculateCii({
   required ShipType shipType,
   required double capacity,
@@ -240,19 +259,34 @@ CiiResult? calculateCii({
   required double fuelTons,
   required double distanceNm,
   required int year,
+}) => ciiFromCo2(
+  shipType: shipType,
+  capacity: capacity,
+  co2: co2Tons(fuel, fuelTons),
+  distanceNm: distanceNm,
+  year: year,
+);
+
+/// CII uygulanmayan gemi tiplerinde, 5.000 GT altında ve yol gidilmemişse
+/// null döner. Yıllık hesapta [co2] ve [distanceNm] yılın toplamıdır.
+CiiResult? ciiFromCo2({
+  required ShipType shipType,
+  required double capacity,
+  required double co2,
+  required double distanceNm,
+  required int year,
 }) {
   final parameters = shipType.ciiParameters(capacity);
-  if (parameters == null) return null;
+  if (parameters == null || distanceNm <= 0) return null;
   if (shipType.capacityUnit == 'GT' && capacity < 5000) return null;
 
-  final attained = co2Tons(fuel, fuelTons) * 1e6 / (capacity * distanceNm);
+  final attained = co2 * 1e6 / (capacity * distanceNm);
   final reference = parameters.reference(capacity);
   final required = reference * (1 - ciiReductionPercent(year) / 100);
   final ratio = attained / required;
 
   final bounds = parameters.bounds;
-  final index = bounds.indexWhere((bound) => ratio <= bound);
-  final grade = index == -1 ? CiiGrade.e : CiiGrade.values[index];
+  final grade = _gradeOf(ratio, bounds);
 
   // Uç sınıflarda puan, sınırın yarısında 100'e ve iki katında 0'a ulaşır.
   final best = grade == CiiGrade.a ? bounds.first / 2 : bounds[grade.index - 1];
@@ -273,8 +307,9 @@ CiiResult? calculateCii({
   );
 }
 
-/// Karbon fiyatı varsayımı (€ / ton CO₂). Piyasa fiyatı her gün değişir.
-const double assumedCarbonPrice = 85;
+/// Karbon fiyatının başlangıç değeri (€ / ton CO₂). Piyasa fiyatı her gün
+/// değiştiği için kullanıcı profilden değiştirebilir.
+const double defaultCarbonPrice = 85;
 
 enum VoyageScope {
   insideEu('AB limanları arası', 'Between EU ports', 1),
@@ -301,8 +336,12 @@ double etsPhaseIn(int year) => switch (year) {
 };
 
 /// [ghgTons]: [etsGhgTons] sonucu.
-double etsCost(double ghgTons, VoyageScope scope, int year) =>
-    ghgTons * scope.share * etsPhaseIn(year) * assumedCarbonPrice;
+double etsCost(
+  double ghgTons,
+  VoyageScope scope,
+  int year,
+  double carbonPrice,
+) => ghgTons * scope.share * etsPhaseIn(year) * carbonPrice;
 
 /// Aynı mesafede yakıt tüketimi kabaca hızın karesiyle değişir.
 enum SpeedStrategy {

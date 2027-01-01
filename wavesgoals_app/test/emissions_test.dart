@@ -93,11 +93,11 @@ void main() {
   });
 
   test('EU ETS maliyeti sefer kapsamına ve yıla göre değişir', () {
-    expect(etsCost(100, VoyageScope.insideEu, 2026), 8500);
-    expect(etsCost(100, VoyageScope.toOrFromEu, 2026), 4250);
-    expect(etsCost(100, VoyageScope.outsideEu, 2026), 0);
-    expect(etsCost(100, VoyageScope.insideEu, 2025), closeTo(5950, 0.01));
-    expect(etsCost(100, VoyageScope.insideEu, 2027), 8500);
+    expect(etsCost(100, VoyageScope.insideEu, 2026, 85), 8500);
+    expect(etsCost(100, VoyageScope.toOrFromEu, 2026, 85), 4250);
+    expect(etsCost(100, VoyageScope.outsideEu, 2026, 85), 0);
+    expect(etsCost(100, VoyageScope.insideEu, 2025, 85), closeTo(5950, 0.01));
+    expect(etsCost(100, VoyageScope.insideEu, 2027, 85), 8500);
   });
 
   test('EU ETS 5.000 GT altını ve muaf gemileri kapsamaz', () {

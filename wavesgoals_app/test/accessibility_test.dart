@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wavesgoals/models/daily_record.dart';
 import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/calculator_screen.dart';
 import 'package:wavesgoals/screens/certificate_screen.dart';
 import 'package:wavesgoals/screens/dashboard_screen.dart';
+import 'package:wavesgoals/screens/history_screen.dart';
 import 'package:wavesgoals/screens/insurance_risk_screen.dart';
 import 'package:wavesgoals/screens/login_screen.dart';
 import 'package:wavesgoals/screens/onboarding_screen.dart';
@@ -21,6 +23,7 @@ const _screens = <String, Widget>{
   'Kayıt': RegisterScreen(),
   'Kişiselleştirme': OnboardingScreen(imoNumber: '9074729'),
   'Ana ekran': DashboardScreen(imoNumber: '9074729'),
+  'Geçmiş': HistoryScreen(),
   'Sefer analizi': CalculatorScreen(fuelTons: 30, distanceNm: 320),
   'Limanlar': PortIncentivesScreen(),
   'Güvenlik': InsuranceRiskScreen(),
@@ -55,7 +58,17 @@ void main() {
         ..capacity = 60000
         ..dailyFuelTons = 30
         ..dailyDistanceNm = 320
-        ..level = DetailLevel.detailed;
+        ..level = DetailLevel.detailed
+        ..records = [
+          for (final (day, distance) in [(1, 380.0), (2, 410.0), (3, 0.0)])
+            DailyRecord(
+              date: DateTime(2026, 5, day),
+              fuel: FuelType.mgo,
+              engine: LngEngine.ottoMedium,
+              fuelTons: 24,
+              distanceNm: distance,
+            ),
+        ];
       addTearDown(UserSession().clear);
 
       await tester.pumpWidget(MaterialApp(theme: appTheme, home: screen));

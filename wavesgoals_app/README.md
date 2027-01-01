@@ -49,6 +49,7 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 | Gemi Bilgileri | `lib/screens/ship_details_screen.dart` | Skor için gereken gemi bilgilerini girme ve düzenleme. |
 | Kişiselleştirme | `lib/screens/onboarding_screen.dart` | Ana ekranın ayrıntı düzeyi: Sade (skor, emisyon, maliyet, öneri), Dengeli (+ A–E çizelgesi), Detaylı (+ hesap adımları ve regülasyon). Profilden değiştirilir. |
 | Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt ve mesafeden CO₂ emisyonu, EU ETS maliyeti, CII sınıfı ve MIS skoru hesaplar; verimlilik önerileri, deniz yaşamı farkındalığı ve regülasyon özeti. |
+| Geçmiş ve Yıllık CII | `lib/screens/history_screen.dart` | Günlük kayıtlar (ekle, düzenle, sil), skor grafiği, yıl toplamları ve kayıtlardan hesaplanan yıllık CII sınıfı. |
 | Stratejik Analiz | `lib/screens/calculator_screen.dart` | Mesafe, yakıt, hız stratejisi ve sefer kapsamına göre emisyon, EU ETS maliyeti, CII sınıfı ve standart hıza göre fark; yakıt türlerinin eşit enerjide kıyası. |
 | P&I Güvenlik Değerlendirmesi | `lib/screens/insurance_risk_screen.dart` | Kullanıcının işaretlediği güvenlik maddelerinden tamamlanma oranı ve paylaşılabilir PDF raporu. |
 | Yeşil Liman Programları | `lib/screens/port_incentives_screen.dart` | Rotterdam (ESI) ve Singapur (Green Port Programme) indirimlerinin resmi koşulları ve bağlantıları; kayıtlı yakıta uyan Singapur satırı. |
@@ -81,9 +82,10 @@ Dashboard ve Stratejik Analiz aynı fonksiyonları kullanır.
 
 MIS puan aralıkları WavesGoals'a özgüdür; A–E sınıfları IMO'nundur.
 
-- EU ETS maliyeti = sera gazı (CO₂e) × sefer payı (AB içi %100, AB–AB dışı %50, AB dışı %0) × yıllık pay (2024 %40, 2025 %70, 2026'dan itibaren %100) × 85 €. **85 € bir varsayımdır**, güncel piyasa fiyatı değildir. 5.000 GT altı kapsam dışıdır; DWT ile girilen gemilerin GT'si bilinmediği için kapsamda sayılırlar.
+- EU ETS maliyeti = sera gazı (CO₂e) × sefer payı (AB içi %100, AB–AB dışı %50, AB dışı %0) × yıllık pay (2024 %40, 2025 %70, 2026'dan itibaren %100) × karbon fiyatı. Fiyat 85 € ile başlar ve profilden değiştirilir; güncel piyasa fiyatı kendiliğinden gelmez. 5.000 GT altı kapsam dışıdır; DWT ile girilen gemilerin GT'si bilinmediği için kapsamda sayılırlar.
 - 2026'dan itibaren CO₂e, metan (×28) ve azot oksidi (×265) de içerir. Katsayılar ve LNG motor türüne göre metan kaçağı [(AB) 2015/757 Ek I](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02015R0757-20250101)'den alınır.
 - Gerçekleşen CII, gerekenin 0,2 katından az veya 5 katından fazlaysa veriler tutarsız sayılır ve skor verilmez. Günlük üst sınırlar 500 ton yakıt ve 1.000 deniz milidir.
+- Yıllık CII = yılın kayıtlarındaki toplam CO₂ / (kapasite × toplam deniz mili). Limanda geçen günlerin yakıtı da sayılır.
 - Hız stratejisi: aynı mesafede tüketim hızın karesiyle değişir (%10 yavaş ≈ %19 az yakıt). Bu da genel bir yaklaşımdır.
 
 **Sınırlar:** Resmi CII bir yılın toplam verisiyle ve 5.000 GT üzeri gemilere verilir; uygulama günlük
@@ -163,7 +165,7 @@ Her push ve pull request'te bu iki komut GitHub Actions ile otomatik çalışır
 
 - [ ] Sunucu tabanlı hesap ve eşitleme (ör. Firebase Auth + Firestore); değişecek yer `lib/services/account_store.dart`
 - [ ] Rota haritası
-- [ ] Yıllık toplam veriyle CII hesabı ve güncel karbon fiyatı
+- [ ] Karbon fiyatının otomatik güncellenmesi
 - [ ] **AI-Route:** Hava ve deniz durumuna göre rota optimizasyonu
 - [ ] **IoT entegrasyonu:** Gemi sensörlerinden canlı telemetri
 - [ ] **Doğrulanabilir sertifika:** QR / imza ile doğrulanabilen PDF raporlar

@@ -5,6 +5,7 @@ import '../services/account_store.dart';
 import '../utils/format.dart';
 import 'login_screen.dart';
 import 'ship_details_screen.dart';
+import '../widgets/carbon_price_dialog.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/content_width.dart';
 import '../widgets/language_button.dart';
@@ -26,6 +27,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _editCarbonPrice() async {
+    final price = await showCarbonPriceDialog(context);
+    if (price == null || !mounted) return;
+    setState(() => UserSession().carbonPrice = price);
+    AccountStore.save();
+  }
+
   /// Oturumu kapatan işlemi bekleyip giriş ekranına döner.
   Future<void> _leave(Future<void> action) async {
     await action;
@@ -42,8 +50,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirmed = await confirmAccountDeletion(
       context,
       tr(
-        '$imo hesabı ve kayıtlı gemi bilgileri bu cihazdan silinecek. Bu işlem geri alınamaz.',
-        'Account $imo and its saved ship details will be deleted from this device. This cannot be undone.',
+        '$imo hesabı, gemi bilgileri ve geçmiş kayıtları bu cihazdan silinecek. Bu işlem geri alınamaz.',
+        'Account $imo, its ship details and its history will be deleted from this device. This cannot be undone.',
       ),
     );
     if (confirmed) await _leave(AccountStore.delete(imo));
@@ -162,6 +170,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     _bilgiSatiri(
+                      context.tr("Karbon Fiyatı", "Carbon Price"),
+                      "",
+                      Icons.euro,
+                      trailing: TextButton.icon(
+                        onPressed: _editCarbonPrice,
+                        icon: const Icon(Icons.edit, size: 18),
+                        label: Text(
+                          context.tr(
+                            "${formatNumber(session.carbonPrice)} € / ton",
+                            "€${formatNumber(session.carbonPrice)} / t",
+                          ),
+                        ),
+                      ),
+                    ),
+                    _bilgiSatiri(
                       context.tr("Verileriniz", "Your data"),
                       context.tr(
                         "Bu cihazda saklanıyor",
@@ -227,21 +250,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           Icon(ikon, color: const Color(0xFF334155)),
           const SizedBox(width: 15),
-          Text(baslik, style: const TextStyle(fontWeight: FontWeight.w500)),
-          const SizedBox(width: 15),
           Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child:
-                  trailing ??
-                  Text(
-                    deger,
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(
-                      color: mutedText,
-                      fontWeight: FontWeight.bold,
+            // Uzun değer veya büyük yazıda değer alt satıra iner.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 15,
+              children: [
+                Text(
+                  baslik,
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
+                trailing ??
+                    Text(
+                      deger,
+                      style: const TextStyle(
+                        color: mutedText,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
+              ],
             ),
           ),
         ],

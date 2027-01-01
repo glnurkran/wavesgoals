@@ -73,8 +73,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final confirmed = await confirmAccountDeletion(
       context,
       tr(
-        'Şifreniz yalnızca bu cihazda olduğu için sıfırlanamaz. $imo hesabını ve kayıtlı gemi bilgilerini silip yeniden kayıt olabilirsiniz. Bu işlem geri alınamaz.',
-        'Your password exists only on this device, so it cannot be reset. You can delete account $imo with its saved ship details and sign up again. This cannot be undone.',
+        'Şifreniz yalnızca bu cihazda olduğu için sıfırlanamaz. $imo hesabını, gemi bilgilerini ve geçmiş kayıtlarını silip yeniden kayıt olabilirsiniz. Bu işlem geri alınamaz.',
+        'Your password exists only on this device, so it cannot be reset. You can delete account $imo with its ship details and history and sign up again. This cannot be undone.',
       ),
     );
     if (!confirmed) return;

@@ -221,7 +221,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final savedCo2 = co2Tons(fuel, standardTons) - co2;
     final year = DateTime.now().year;
     final etsApplies = shipType.etsApplies(UserSession().capacity);
-    double cost(double tons) => etsCost(_ghg(fuel, tons), _scope, year);
+    double cost(double tons) =>
+        etsCost(_ghg(fuel, tons), _scope, year, UserSession().carbonPrice);
     final duration = (_strategy.durationFactor - 1) * 100;
 
     return _buildPanel(context.tr("SEFER SONUÇLARI", "VOYAGE RESULTS"), [
@@ -397,8 +398,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             child: Text(
               context.tr(
                 "Varsayımlar: yakıt tüketimi hızın karesiyle değişir; karbon "
-                    "fiyatı ton başına ${formatNumber(assumedCarbonPrice)} €.",
-                "Assumptions: fuel use changes with the square of speed; the carbon price is €${formatNumber(assumedCarbonPrice)} per tonne.",
+                    "fiyatı ton başına ${formatNumber(UserSession().carbonPrice)} €.",
+                "Assumptions: fuel use changes with the square of speed; the carbon price is €${formatNumber(UserSession().carbonPrice)} per tonne.",
               ),
               style: const TextStyle(fontSize: 12, color: mutedText),
             ),
