@@ -4,25 +4,27 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-const _badgeSvg = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">'
+const _badgeSvg =
+    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">'
     '<circle cx="12" cy="12" r="11" fill="#4CAF50"/>'
     '<path d="M6.5 12.5 L10.5 16.5 L17.5 8.5" fill="none" stroke="#FFFFFF" stroke-width="2.4"/>'
     '</svg>';
 
-/// MIS sertifikasını PDF olarak üretir. PDF'in yerleşik yazı tipleri Türkçe
-/// karakterleri içermediği için Roboto uygulamayla birlikte gelir.
+/// PDF'in yerleşik yazı tipleri Türkçe karakterleri içermediği için Roboto
+/// uygulamayla birlikte gelir.
+Future<pw.ThemeData> loadPdfTheme() async => pw.ThemeData.withFont(
+  base: pw.Font.ttf(await rootBundle.load('assets/fonts/Roboto-Regular.ttf')),
+  bold: pw.Font.ttf(await rootBundle.load('assets/fonts/Roboto-Bold.ttf')),
+);
+
+/// MIS sertifikasını PDF olarak üretir.
 Future<Uint8List> buildCertificatePdf({
   required String shipName,
   required String imoNumber,
   required String fuelType,
   required int score,
 }) async {
-  final pdf = pw.Document(
-    theme: pw.ThemeData.withFont(
-      base: pw.Font.ttf(await rootBundle.load('assets/fonts/Roboto-Regular.ttf')),
-      bold: pw.Font.ttf(await rootBundle.load('assets/fonts/Roboto-Bold.ttf')),
-    ),
-  );
+  final pdf = pw.Document(theme: await loadPdfTheme());
 
   pdf.addPage(
     pw.Page(
@@ -41,7 +43,7 @@ Future<Uint8List> buildCertificatePdf({
             pw.SvgImage(svg: _badgeSvg, width: 80, height: 80),
             pw.SizedBox(height: 20),
             pw.Text(
-              'GREEN MARITIME COMPLIANCE',
+              'WAVESGOALS SKOR BELGESİ',
               style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
             ),
             pw.Padding(

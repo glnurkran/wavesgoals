@@ -12,17 +12,7 @@ import 'package:wavesgoals/screens/profile_screen.dart';
 import 'package:wavesgoals/screens/register_screen.dart';
 import 'package:wavesgoals/services/certificate_pdf.dart';
 import 'package:wavesgoals/services/emissions.dart';
-
-/// Testlerde ağ kapalı olduğu için Dashboard'un arka plan görseli yüklenemez.
-void ignoreNetworkImageErrors() {
-  final original = FlutterError.onError;
-  FlutterError.onError = (details) {
-    if (details.exception is! NetworkImageLoadException) {
-      original?.call(details);
-    }
-  };
-  addTearDown(() => FlutterError.onError = original);
-}
+import 'package:wavesgoals/services/risk_report_pdf.dart';
 
 void usePhoneScreen(WidgetTester tester) {
   tester.view.physicalSize = const Size(412, 915);
@@ -34,24 +24,6 @@ Future<void> settleFor(WidgetTester tester, int milliseconds) async {
   for (var t = 0; t < milliseconds; t += 50) {
     await tester.pump(const Duration(milliseconds: 50));
   }
-}
-
-Future<void> openFromHome(WidgetTester tester, Widget screen) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Builder(
-        builder: (context) => TextButton(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => screen),
-          ),
-          child: const Text('aç'),
-        ),
-      ),
-    ),
-  );
-  await tester.tap(find.text('aç'));
-  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -69,7 +41,6 @@ void main() {
   testWidgets('Giriş oturumu doldurur, çıkış giriş ekranına döner', (
     tester,
   ) async {
-    ignoreNetworkImageErrors();
     usePhoneScreen(tester);
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.enterText(find.byType(TextFormField).at(0), '9074729');
@@ -142,7 +113,6 @@ void main() {
   testWidgets('Aynı girdiler Dashboard ve Analitikte aynı sonucu verir', (
     tester,
   ) async {
-    ignoreNetworkImageErrors();
     usePhoneScreen(tester);
     UserSession()
       ..shipType = 'Dökme Yük Gemisi'
@@ -186,7 +156,6 @@ void main() {
   testWidgets('Gemi bilgisi olmayan kullanıcı Dashboarddan ekleyebilir', (
     tester,
   ) async {
-    ignoreNetworkImageErrors();
     usePhoneScreen(tester);
     await tester.pumpWidget(
       const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
@@ -225,7 +194,6 @@ void main() {
   testWidgets('Dashboard kayıtlı gemiyi gösterir, hatalı yakıtı reddeder', (
     tester,
   ) async {
-    ignoreNetworkImageErrors();
     usePhoneScreen(tester);
     UserSession()
       ..shipName = 'Karadeniz Yıldızı'
@@ -252,33 +220,38 @@ void main() {
     }
   });
 
-  for (final (name, screen, button, type) in [
-    (
-      'Analiz',
-      const CalculatorScreen(fuelTons: 30, distanceNm: 320),
-      'STRATEJİK ANALİZİ ÇALIŞTIR',
-      CalculatorScreen,
-    ),
-    (
-      'Sigorta raporu',
-      const InsuranceRiskScreen(),
-      'Sigortacıya Rapor Gönder',
-      InsuranceRiskScreen,
-    ),
-  ]) {
-    testWidgets('$name sürerken geri tuşu ekranı kapatmaz', (tester) async {
-      await openFromHome(tester, screen);
-      await tester.ensureVisible(find.text(button));
-      await tester.tap(find.text(button));
-      await settleFor(tester, 300);
-      await tester.binding.handlePopRoute();
-      await settleFor(tester, 300);
-      await tester.binding.handlePopRoute();
-      await settleFor(tester, 3000);
-      expect(find.byType(type), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-    });
-  }
+  testWidgets('Güvenlik skoru yalnızca işaretlenen maddelerden oluşur', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    await tester.pumpWidget(const MaterialApp(home: InsuranceRiskScreen()));
+    expect(find.text('%0'), findsOneWidget);
+    await tester.tap(find.text('Eğitim kayıtları güncel'));
+    await tester.pump();
+    expect(find.text('%11'), findsOneWidget);
+    await tester.tap(find.text('Eğitim kayıtları güncel'));
+    await tester.pump();
+    expect(find.text('%0'), findsOneWidget);
+    final all = riskChecklist.values.expand((items) => items).toSet();
+    expect(riskScore(all), 100);
+  });
+
+  testWidgets('Ekranlarda karşılığı olmayan iddia yok', (tester) async {
+    usePhoneScreen(tester);
+    final claims = RegExp(
+      r'şifrelen|E2EE|SSL|MSC\.428|Cyber|yapay zeka|\bAI\b|COMPLIANCE|iletildi',
+      caseSensitive: false,
+    );
+    for (final screen in const [
+      DashboardScreen(imoNumber: '9074729'),
+      CalculatorScreen(fuelTons: 30, distanceNm: 320),
+      InsuranceRiskScreen(),
+      ProfileScreen(),
+    ]) {
+      await tester.pumpWidget(MaterialApp(home: screen));
+      expect(find.textContaining(claims), findsNothing, reason: '$screen');
+    }
+  });
 
   testWidgets('Sertifika yalnızca yeterli skorla indirilebilir', (
     tester,
@@ -313,6 +286,18 @@ void main() {
         imoNumber: '9074729',
         fuelType: 'Metanol',
         score: 96,
+      ),
+    );
+    expect(String.fromCharCodes(bytes!.take(4)), '%PDF');
+  });
+
+  testWidgets('Güvenlik raporu PDF olarak üretilir', (tester) async {
+    final bytes = await tester.runAsync(
+      () => buildRiskReportPdf(
+        shipName: 'Karadeniz Yıldızı',
+        imoNumber: '9074729',
+        checked: {riskChecklist.values.first.first},
+        date: DateTime(2027, 1, 5),
       ),
     );
     expect(String.fromCharCodes(bytes!.take(4)), '%PDF');

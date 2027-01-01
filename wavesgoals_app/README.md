@@ -48,9 +48,9 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 | Kayıt | `lib/screens/register_screen.dart` | IMO (kontrol basamağı doğrulanır), e-posta, gemi adı, gemi tipi, kapasite ve yakıt türü ile kayıt. |
 | Gemi Bilgileri | `lib/screens/ship_details_screen.dart` | Skor için gereken gemi bilgilerini girme ve düzenleme. |
 | Kişiselleştirme | `lib/screens/onboarding_screen.dart` | Bilgi seviyesi seçimi (Sade / Dengeli / Detaylı). |
-| Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt ve mesafeden CO₂ emisyonu, EU ETS maliyeti, CII sınıfı ve MIS skoru hesaplar; verimlilik önerileri, deniz yaşamı farkındalığı ve sektörel haberler. |
+| Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt ve mesafeden CO₂ emisyonu, EU ETS maliyeti, CII sınıfı ve MIS skoru hesaplar; verimlilik önerileri, deniz yaşamı farkındalığı ve regülasyon özeti. |
 | Stratejik Analiz | `lib/screens/calculator_screen.dart` | Mesafe, yakıt, hız stratejisi ve sefer kapsamına göre emisyon, EU ETS maliyeti, CII sınıfı ve standart hıza göre fark; yakıt türlerinin eşit enerjide kıyası. |
-| P&I Sigorta Risk Analizi | `lib/screens/insurance_risk_screen.dart` | Güvenlik kriterlerine göre risk skoru ve sigortacıya rapor gönderme akışı. |
+| P&I Güvenlik Değerlendirmesi | `lib/screens/insurance_risk_screen.dart` | Kullanıcının işaretlediği güvenlik maddelerinden tamamlanma oranı ve paylaşılabilir PDF raporu. |
 | Yeşil Liman Avantajları | `lib/screens/port_incentives_screen.dart` | MIS eşiğine göre liman indirimleri (Rotterdam, Singapur, Ambarlı). |
 | MIS Sertifikası | `lib/screens/certificate_screen.dart` | Gemi bilgisi ve skorla PDF sertifika üretip paylaşır; en az 50 puan (C sınıfı) gerekir (`pdf` + `printing`). |
 | Profil | `lib/screens/profile_screen.dart` | Oturumdaki gemi bilgileri ve çıkış. |
@@ -99,9 +99,10 @@ AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/t
 | MIS, CO₂ ve EU ETS hesapları | ✅ Çalışıyor (IMO katsayılarıyla, günlük veriden tahmin; karbon fiyatı varsayımdır) |
 | PDF sertifika üretimi ve paylaşımı | ✅ Çalışıyor |
 | Kimlik doğrulama | ⚠️ Simülasyon: şifre kontrol edilmez, kayıtlar kalıcı değildir (yalnızca bellekte `UserSession`) |
-| Sigortacıya rapor gönderme | ⚠️ Simülasyon: gerçek bir gönderim yapılmaz |
-| "AI" analiz ve Cyber Shield göstergeleri | ⚠️ Görsel temsil: arka planda model veya şifreleme katmanı yoktur |
-| Liman teşvikleri ve haberler | ⚠️ Örnek (statik) veri |
+| Güvenlik raporu | ✅ PDF üretilir; uygulama raporu kimseye göndermez, yanıtlar kullanıcının beyanıdır |
+| Veri güvenliği | ⚠️ Sunucu yok, veriler yalnızca bellekte; ek şifreleme veya güvenlik denetimi yok |
+| Yapay zekâ | ❌ Yok; hesaplar sabit formüllerledir |
+| Liman teşvikleri | ⚠️ Örnek (statik) veri |
 | Canlı haber akışı (`lib/services/news_service.dart`) | 🔌 Yazıldı, henüz bir ekrana bağlanmadı |
 | Deniz rotası haritası (`lib/screens/sea_route_screen.dart`) | 🔌 Yazıldı, henüz bir ekrana bağlanmadı |
 | `ana_ekran.dart`, `icerik_ekran.dart` | 🔌 Önceki taslak ekranlar, akışta kullanılmıyor |

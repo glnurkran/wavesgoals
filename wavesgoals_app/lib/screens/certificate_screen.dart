@@ -97,7 +97,7 @@ class CertificateScreen extends StatelessWidget {
                     const SizedBox(height: 20),
                     Text(
                       _eligible
-                          ? "GREEN MARITIME COMPLIANCE"
+                          ? "WAVESGOALS SKOR BELGESİ"
                           : "BELGE KOŞULU SAĞLANMADI",
                       style: const TextStyle(
                         fontSize: 18,
@@ -148,6 +148,13 @@ class CertificateScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
+
+            const Text(
+              "WavesGoals prototipinin skor belgesidir, resmi bir uyum belgesi değildir.",
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.blueGrey),
+            ),
+            const SizedBox(height: 12),
 
             // --- PDF İNDİR BUTONU ---
             Container(

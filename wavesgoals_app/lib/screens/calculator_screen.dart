@@ -33,60 +33,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     super.dispose();
   }
 
-  // --- STRATEJİK ANALİZ MOTORU ---
-  void _runStrategicAnalysis() {
-    if (parsePositiveNumber(_distanceController.text) == null ||
-        parsePositiveNumber(_consumptionController.text) == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Mesafe ve tüketim için 0'dan büyük sayılar girin."),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      // Geri tuşu yükleme penceresini kapatırsa aşağıdaki pop() ekranı kapatır.
-      builder: (context) => const PopScope(
-        canPop: false,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(color: Colors.white),
-              SizedBox(height: 20),
-              Text(
-                "AI Stratejik Analiz Yapılıyor...",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  decoration: TextDecoration.none,
-                  fontSize: 16,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      Navigator.pop(context);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Stratejik Rota Optimizasyonu Tamamlandı!"),
-          backgroundColor: Colors.green,
-          duration: Duration(seconds: 2),
-        ),
-      );
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final session = UserSession();
@@ -116,7 +62,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          "Analytics & Smart Routing",
+          "Sefer Analizi",
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: const Color(0xFF0D1B2A),
@@ -197,48 +143,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.blueGrey),
                 ),
-              const SizedBox(height: 30),
-
-              // ANA AKSİYON BUTONU
-              // ANA AKSİYON BUTONU
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(15),
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF0077B6), Color(0xFF023E8A)],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF023E8A).withOpacity(0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: ElevatedButton.icon(
-                  onPressed: _runStrategicAnalysis,
-                  icon: const Icon(Icons.analytics, color: Colors.white),
-                  label: const Text(
-                    "STRATEJİK ANALİZİ ÇALIŞTIR",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    minimumSize: const Size(double.infinity, 65),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                ),
-              ),
-
-              // SİBER GÜVENLİK - ŞIK VE EN ALTTA
-              const _CyberSecurityStatus(),
 
               const SizedBox(height: 20),
             ],
@@ -508,49 +412,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           : change < 0
           ? Colors.green[700]
           : null,
-    );
-  }
-}
-
-// --- GÜNCEL SİBER GÜVENLİK WIDGETI ---
-class _CyberSecurityStatus extends StatelessWidget {
-  const _CyberSecurityStatus();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 40),
-      padding: const EdgeInsets.symmetric(vertical: 15),
-      decoration: BoxDecoration(
-        color: Colors.blueGrey.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.blueAccent.withOpacity(0.05)),
-      ),
-      child: const Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.verified_user, color: Colors.green, size: 18),
-          SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "VERİ GÜVENLİĞİ: IMO MSC.428 UYUMLU",
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1B263B),
-                ),
-              ),
-              Text(
-                "Tüm operasyonel veriler uçtan uca şifrelenmektedir.",
-                style: TextStyle(fontSize: 9, color: Colors.grey),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

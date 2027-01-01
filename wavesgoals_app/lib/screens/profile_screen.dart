@@ -77,7 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             const SizedBox(height: 20),
 
-            // ORTA KISIM: İSTATİSTİKLER VE SERTİFİKALAR
+            // ORTA KISIM: GEMİ VE OTURUM BİLGİLERİ
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
@@ -108,42 +108,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icons.school_outlined,
                   ),
                   _bilgiSatiri(
-                    "Cyber Shield",
-                    "Aktif / IMO MSC.428",
-                    Icons.verified_user_outlined,
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  // Marine Impact Score Kartı (Küçültülmüş versiyon)
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.black12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Eğitim İlerleme Puanı",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 15),
-                        LinearProgressIndicator(
-                          value: 0.85,
-                          backgroundColor: Colors.grey[200],
-                          color: const Color(0xFF4ADE80),
-                          minHeight: 10,
-                        ),
-                        const SizedBox(height: 10),
-                        const Text(
-                          "Son seferden bu yana %12 artış gösterdi.",
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
-                        ),
-                      ],
-                    ),
+                    "Verileriniz",
+                    "Uygulama kapanınca silinir",
+                    Icons.info_outline,
                   ),
                 ],
               ),

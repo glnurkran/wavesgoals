@@ -222,8 +222,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               _buildMenuButton(
                 context,
-                "P&I Risk Analizi",
-                "Sigorta prim indirimi raporu",
+                "P&I Güvenlik Değerlendirmesi",
+                "Güvenlik öz değerlendirmesi ve PDF",
                 Icons.admin_panel_settings,
                 const InsuranceRiskScreen(),
                 const Color(0xFF023E8A),
@@ -245,7 +245,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
 
               _MarineLifeAwareness(score: cii?.score),
-              const _GreenNewsFeed(),
+              const _RegulationSummary(),
               const SizedBox(height: 30),
               const _FooterLegalSection(),
               const SizedBox(height: 20),
@@ -496,9 +496,7 @@ class _VisualScoreCard extends StatelessWidget {
           ),
         ],
         image: const DecorationImage(
-          image: NetworkImage(
-            'https://images.unsplash.com/photo-1524522173746-f628baad3644?q=80&w=1000',
-          ),
+          image: AssetImage('assets/ship_background.jpg'),
           fit: BoxFit.cover,
           opacity: 0.2, // Azaltılmış opaklık, yazı okunabilirliği için
         ),
@@ -783,52 +781,53 @@ class _FooterLegalSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Şık Veri Güvenliği Kartı (Kullanıcının Görseline Uygun)
         InkWell(
-          onTap: () => _showLegals(context, "Veri ve Bağlantı Güvenliği", """
-Bu uygulama uçtan uca şifreleme (E2EE) standartlarını kullanmaktadır.
+          onTap: () => _showLegals(context, "Verileriniz Nerede?", """
+Bu sürüm bir prototiptir ve sunucusu yoktur.
 
-GEMİ VERİLERİ:
-- Tüm gemi telemetri verileri anlık olarak şifrelenir.
-- Sunucularımızda saklanan veriler KVKK/GDPR uyumludur.
-- Üçüncü taraflarla veri paylaşımı izniniz olmadan yapılmaz.
-
-BAĞLANTI DURUMU:
-Güvenli bağlantı (SSL/TLS 1.3) şu an aktiftir. Tüm sertifika doğrulamaları başarıyla tamamlandı.
+- Girdiğiniz bilgiler yalnızca uygulama açıkken cihazınızın belleğinde tutulur. Çıkış yaptığınızda veya uygulamayı kapattığınızda silinir.
+- Uygulama bu bilgileri hiçbir yere göndermez. Oluşturduğunuz PDF'leri paylaşmak sizin seçiminizdir.
+- Şifreniz doğrulanmaz ve saklanmaz.
+- Uygulama ek bir şifreleme yapmaz ve bir güvenlik denetiminden geçmemiştir.
           """),
           borderRadius: BorderRadius.circular(10),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9), // Açık yeşil arka plan
+              color: const Color(0xFFE3F2FD),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.green.shade200),
+              border: Border.all(color: Colors.blue.shade200),
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: const BoxDecoration(
-                    color: Colors.green, // Koyu yeşil ikon arka planı
+                    color: Colors.blueGrey,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.security,
+                    Icons.smartphone,
                     color: Colors.white,
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Text(
-                  "Veri Güvenliği: Aktif",
-                  style: TextStyle(
-                    color: Colors.green,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                const Expanded(
+                  child: Text(
+                    "Verileriniz yalnızca bu cihazda",
+                    style: TextStyle(
+                      color: Colors.blueGrey,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
-                const Spacer(),
-                const Icon(Icons.info_outline, color: Colors.green, size: 20),
+                const Icon(
+                  Icons.info_outline,
+                  color: Colors.blueGrey,
+                  size: 20,
+                ),
               ],
             ),
           ),
@@ -840,38 +839,34 @@ Güvenli bağlantı (SSL/TLS 1.3) şu an aktiftir. Tüm sertifika doğrulamalar�
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _buildLink(context, "KVKK Metni", """
-KVKK AYDINLATMA METNİ
+            _buildLink(context, "KVKK", """
+KVKK BİLGİLENDİRMESİ
 
-Veri Sorumlusu sıfatıyla, kişisel verilerinizin güvenliğine en üst düzeyde önem vermekteyiz.
-6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında, kişisel verileriniz:
-1. Hukuka ve dürüstlük kurallarına uygun,
-2. Doğru ve gerektiğinde güncel,
-3. Belirli, açık ve meşru amaçlar için,
-işlenmektedir.
+Kayıt formu IMO numarası, gemi bilgileri, e-posta ve şifre ister. Bu bilgiler cihazın belleğinde işlenir; şifre saklanmaz, hiçbiri bir sunucuya aktarılmaz ve oturum kapanınca silinir.
+
+Bu metin hukuki bir aydınlatma metni değildir. Uygulama gerçek kullanıcı verisi saklamaya başlamadan önce 6698 sayılı Kanun'a uygun bir metin hazırlanmalıdır.
             """),
             _buildTextDivider(),
             _buildLink(context, "Gizlilik", """
-GİZLİLİK POLİTİKASI
+GİZLİLİK
 
-WavesGoals olarak gizliliğinize saygı duyuyoruz.
-- Konum verileriniz sadece sefer optimizasyonu için kullanılır.
-- Yakıt tüketim verileri anonimleştirilerek istatistiksel amaçla saklanabilir.
-- Çerezler sadece oturum sürekliliği için kullanılır.
+- Uygulama konumunuzu kullanmaz.
+- Yakıt ve mesafe verileriniz saklanmaz, istatistik için toplanmaz.
+- Reklam veya izleme aracı yoktur.
             """),
             _buildTextDivider(),
             _buildLink(context, "Kullanım Şartları", """
 KULLANIM ŞARTLARI
 
-1. Bu uygulama sadece bilgilendirme ve analiz amaçlıdır.
-2. Hesaplanan emisyon değerleri tahmini olup, resmi raporlarda doğrulama gerektirebilir.
-3. Uygulamanın kötüye kullanımı hesabın askıya alınmasına neden olabilir.
+1. Bu uygulama bilgilendirme amaçlı bir prototiptir.
+2. Emisyon, skor ve maliyet değerleri tahmindir; resmi raporlama, sigorta veya ticari kararlar için tek başına kullanılmamalıdır.
+3. Liman teşvikleri örnek veridir.
             """),
           ],
         ),
         const SizedBox(height: 10),
         const Text(
-          "v1.0.2 - WavesGoals © 2024",
+          "v1.0.0 (prototip) - WavesGoals",
           style: TextStyle(color: Colors.grey, fontSize: 10),
         ),
       ],
@@ -897,8 +892,8 @@ KULLANIM ŞARTLARI
   }
 }
 
-class _GreenNewsFeed extends StatelessWidget {
-  const _GreenNewsFeed();
+class _RegulationSummary extends StatelessWidget {
+  const _RegulationSummary();
 
   @override
   Widget build(BuildContext context) {
@@ -907,7 +902,7 @@ class _GreenNewsFeed extends StatelessWidget {
       children: [
         const SizedBox(height: 25),
         const Text(
-          "Sektörel Haberler & Regülasyon",
+          "Regülasyon Özeti",
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -918,17 +913,17 @@ class _GreenNewsFeed extends StatelessWidget {
         _buildNewsItem(
           Icons.euro,
           "EU ETS",
-          "Denizcilik karbon vergisi kapsamına alındı.",
+          "Denizcilik 2024'ten beri AB emisyon ticaret sisteminde. 2026'dan itibaren kapsamdaki emisyonun tamamı için ödeme gerekiyor.",
         ),
         _buildNewsItem(
-          Icons.waves,
-          "Biyoçeşitlilik",
-          "Mercan resiflerini koruma protokolü onaylandı.",
+          Icons.speed,
+          "CII",
+          "IMO'nun karbon yoğunluğu azaltım oranı 2027 için %13,625, 2030 için %21,5.",
         ),
         _buildNewsItem(
-          Icons.anchor,
-          "Limanlar",
-          "Rotterdam'da yeşil metanol teşviği artırıldı.",
+          Icons.local_gas_station,
+          "FuelEU Maritime",
+          "2025'ten beri AB limanlarına uğrayan 5.000 GT üzeri gemilerin yakıtına sera gazı yoğunluğu sınırı uygulanıyor.",
         ),
       ],
     );
