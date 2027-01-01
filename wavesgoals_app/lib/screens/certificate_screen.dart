@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
 import '../services/certificate_pdf.dart';
+import '../services/emissions.dart';
 
 class CertificateScreen extends StatelessWidget {
   // Dashboard'dan gelen veriler
-  final int guncelSkor;
+  final int? guncelSkor; // Skor hesaplanamadıysa null
   final String gemiAdi;
   final String imoNumber;
   final String yakitTipi;
@@ -18,17 +19,18 @@ class CertificateScreen extends StatelessWidget {
     required this.yakitTipi,
   });
 
-  /// Belge almak için gereken en düşük skor (B sınıfı ve üzeri).
-  static const int minScore = 64;
+  /// Belge almak için gereken en düşük skor (C sınıfı ve üzeri):
+  /// gemi, gereken CII değerini karşılıyor demektir.
+  static final int minScore = CiiGrade.c.minScore;
 
-  bool get _eligible => guncelSkor >= minScore;
+  bool get _eligible => (guncelSkor ?? 0) >= minScore;
 
   Future<void> _generateAndDownloadPdf(BuildContext context) async {
     final bytes = await buildCertificatePdf(
       shipName: gemiAdi,
       imoNumber: imoNumber,
       fuelType: yakitTipi,
-      score: guncelSkor,
+      score: guncelSkor!,
     );
 
     // PDF'i indir/paylaş
@@ -124,7 +126,7 @@ class CertificateScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      guncelSkor == 0 ? "-" : "$guncelSkor / 100",
+                      guncelSkor == null ? "-" : "$guncelSkor / 100",
                       style: const TextStyle(
                         fontSize: 54,
                         fontWeight: FontWeight.bold,
@@ -138,9 +140,9 @@ class CertificateScreen extends StatelessWidget {
             const SizedBox(height: 25),
             if (!_eligible) ...[
               Text(
-                guncelSkor == 0
-                    ? "Önce Dashboard'da günlük yakıt tüketimini girin."
-                    : "Belge için en az $minScore puan (B sınıfı) gerekir.",
+                guncelSkor == null
+                    ? "Skor henüz hesaplanmadı. Dashboard'da gemi bilgilerini, yakıtı ve mesafeyi girin."
+                    : "Belge için en az $minScore puan (C sınıfı) gerekir.",
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.blueGrey),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'onboarding_screen.dart';
 import '../models/user_session.dart';
 import '../utils/validators.dart';
+import '../widgets/ship_fields.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -15,19 +16,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _shipNameController = TextEditingController();
-  String? _selectedShipType;
-  String? _selectedFuelType;
-
-  final List<String> _shipTypes = [
-    'Yük Gemisi',
-    'Tanker',
-    'Yolcu Gemisi',
-    'Römorkör',
-    'Balıkçı Gemisi',
-    'Diğer',
-  ];
-  final List<String> _fuelTypes = ['HFO', 'MGO / MDO', 'LNG', 'Metanol'];
   final _formKey = GlobalKey<FormState>();
+  final _shipFieldsKey = GlobalKey<ShipFieldsState>();
   bool _isLoading = false;
 
   void _register() async {
@@ -45,8 +35,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         session.imoNumber = _imoController.text.trim();
         session.email = _emailController.text.trim();
         session.shipName = _shipNameController.text.trim();
-        session.shipType = _selectedShipType;
-        session.fuelType = _selectedFuelType;
+        _shipFieldsKey.currentState!.save();
 
         // Kayıt başarılı, onboarding'e gönder
         Navigator.pushAndRemoveUntil(
@@ -134,22 +123,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 15),
 
-                  _buildDropdown(
-                    label: "Gemi Türü",
-                    icon: Icons.category_outlined,
-                    items: _shipTypes,
-                    errorText: 'Lütfen gemi türünü seçiniz',
-                    onChanged: (value) => _selectedShipType = value,
-                  ),
-                  const SizedBox(height: 15),
-
-                  _buildDropdown(
-                    label: "Yakıt Türü",
-                    icon: Icons.local_gas_station_outlined,
-                    items: _fuelTypes,
-                    errorText: 'Lütfen yakıt türünü seçiniz',
-                    onChanged: (value) => _selectedFuelType = value,
-                  ),
+                  ShipFields(key: _shipFieldsKey),
                   const SizedBox(height: 15),
 
                   _buildInputField(
@@ -238,46 +212,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       obscureText: obscureText,
       keyboardType: keyboardType,
       validator: validator,
-      decoration: _inputDecoration(label, icon),
-    );
-  }
-
-  Widget _buildDropdown({
-    required String label,
-    required IconData icon,
-    required List<String> items,
-    required String errorText,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return DropdownButtonFormField<String>(
-      isExpanded: true,
-      decoration: _inputDecoration(label, icon),
-      items: items
-          .map((item) => DropdownMenuItem(value: item, child: Text(item)))
-          .toList(),
-      onChanged: onChanged,
-      validator: (value) => value == null ? errorText : null,
-    );
-  }
-
-  InputDecoration _inputDecoration(String label, IconData icon) {
-    return InputDecoration(
-      labelText: label,
-      prefixIcon: Icon(icon, color: const Color(0xFF023E8A)),
-      filled: true,
-      fillColor: Colors.white.withOpacity(0.9),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(color: Colors.transparent),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(color: Color(0xFF023E8A), width: 2),
-      ),
+      decoration: roundedInputDecoration(label, icon),
     );
   }
 }

@@ -38,7 +38,10 @@ void main() {
     expect(parsePositiveNumber('60,5'), 60.5);
     expect(parsePositiveNumber('60.5'), 60.5);
     expect(parsePositiveNumber('180'), 180);
-    for (final bad in ['', '0', '0,0', '-50', 'abc', '1e5', '1.000,5', 'NaN']) {
+    expect(parsePositiveNumber('60.000'), 60000);
+    expect(parsePositiveNumber('1.000,5'), 1000.5);
+    expect(parsePositiveNumber('0.125'), 0.125);
+    for (final bad in ['', '0', '0,0', '-50', 'abc', '1e5', '1.00,5', 'NaN']) {
       expect(parsePositiveNumber(bad), isNull, reason: bad);
     }
   });

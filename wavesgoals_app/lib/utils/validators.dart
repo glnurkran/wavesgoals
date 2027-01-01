@@ -27,10 +27,15 @@ String? validateEmail(String? value) {
   return null;
 }
 
-/// Sıfırdan büyük bir sayıyı okur; ondalık için hem virgül hem nokta geçerlidir.
+/// Sıfırdan büyük bir sayıyı Türkçe yazımla okur: 60,5 ondalıktır, 60.000 altmış
+/// bindir. Binlik gruba benzemeyen nokta da ondalık sayılır (60.5).
 /// Boş, sıfır, negatif veya sayı olmayan girişlerde null döner.
 double? parsePositiveNumber(String value) {
-  final text = value.trim().replaceAll(',', '.');
+  var text = value.trim();
+  if (RegExp(r'^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$').hasMatch(text)) {
+    text = text.replaceAll('.', '');
+  }
+  text = text.replaceAll(',', '.');
   if (!RegExp(r'^\d+(\.\d+)?$|^\d+\.$').hasMatch(text)) return null;
   final number = double.parse(text);
   return number > 0 && number.isFinite ? number : null;

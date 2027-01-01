@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
 import '../models/user_session.dart';
+import '../services/emissions.dart';
+import '../utils/format.dart';
 import 'login_screen.dart';
+import 'ship_details_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  Future<void> _editShip() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ShipDetailsScreen()),
+    );
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,10 +83,24 @@ class ProfileScreen extends StatelessWidget {
               child: Column(
                 children: [
                   _bilgiSatiri("Gemi Tipi", shipType, Icons.directions_boat),
+                  if (session.capacity != null)
+                    _bilgiSatiri(
+                      "Kapasite",
+                      "${formatNumber(session.capacity!)} ${ShipType.byLabel(shipType)?.capacityUnit ?? ''}",
+                      Icons.scale_outlined,
+                    ),
                   _bilgiSatiri(
                     "Yakıt Türü",
                     session.fuelType ?? "Belirtilmedi",
                     Icons.local_gas_station_outlined,
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _editShip,
+                      icon: const Icon(Icons.edit, size: 18),
+                      label: const Text("Gemi Bilgilerini Düzenle"),
+                    ),
                   ),
                   _bilgiSatiri(
                     "Öğrenme Modu",
@@ -165,12 +195,15 @@ class ProfileScreen extends StatelessWidget {
           Icon(ikon, color: const Color(0xFF334155)),
           const SizedBox(width: 15),
           Text(baslik, style: const TextStyle(fontWeight: FontWeight.w500)),
-          const Spacer(),
-          Text(
-            deger,
-            style: const TextStyle(
-              color: Colors.blueGrey,
-              fontWeight: FontWeight.bold,
+          const SizedBox(width: 15),
+          Expanded(
+            child: Text(
+              deger,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: Colors.blueGrey,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],

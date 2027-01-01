@@ -4,7 +4,10 @@ import 'certificate_screen.dart';
 import 'port_incentives_screen.dart';
 import 'insurance_risk_screen.dart';
 import 'profile_screen.dart';
+import 'ship_details_screen.dart';
 import '../models/user_session.dart';
+import '../services/emissions.dart';
+import '../utils/format.dart';
 import '../utils/validators.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -16,68 +19,77 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  // --- DINAMIK DEĞİŞKENLER (ZERO INITIALIZATION) ---
-  double yakitTuketimi = 0.0;
-  int impactScore = 0; // Başlangıçta 0
-  String shipClass = "-"; // Başlangıçta belirsiz
-  double etsSavings = 0.0;
-  double co2Saved = 0.0;
-  Color scoreColor = Colors.grey; // Başlangıç rengi
-  String? _fuelError;
+  final _fuelController = TextEditingController();
+  final _distanceController = TextEditingController();
 
-  // --- HESAPLAMA FONKSIYONU ---
-  void _calculateMetrics(String value) {
-    final input = parsePositiveNumber(value);
+  @override
+  void dispose() {
+    _fuelController.dispose();
+    _distanceController.dispose();
+    super.dispose();
+  }
 
-    setState(() {
-      if (input == null) {
-        // Geçersiz girişte eski sonuç ekranda kalmasın.
-        _fuelError = value.trim().isEmpty ? null : "0'dan büyük bir sayı girin";
-        yakitTuketimi = co2Saved = etsSavings = 0;
-        impactScore = 0;
-        shipClass = "-";
-        scoreColor = Colors.grey;
-        return;
-      }
-      _fuelError = null;
-      yakitTuketimi = input;
-      co2Saved = input * 3.11 * 0.15;
-      etsSavings = co2Saved * 85;
+  /// Ekranı açar; gemi bilgileri orada değişmiş olabileceği için dönüşte yeniler.
+  Future<void> _open(Widget screen) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    if (mounted) setState(() {});
+  }
 
-      if (input <= 60) {
-        impactScore = 96;
-        shipClass = "A+";
-        scoreColor = const Color(0xFF2ECC71);
-      } else if (input <= 100) {
-        impactScore = 82;
-        shipClass = "A";
-        scoreColor = Colors.greenAccent;
-      } else if (input <= 160) {
-        impactScore = 64;
-        shipClass = "B";
-        scoreColor = Colors.orangeAccent;
-      } else {
-        impactScore = 42;
-        shipClass = "C";
-        scoreColor = Colors.redAccent;
-      }
-    });
+  String? _inputError(TextEditingController controller) =>
+      controller.text.trim().isEmpty ||
+          parsePositiveNumber(controller.text) != null
+      ? null
+      : "0'dan büyük bir sayı girin";
+
+  /// Skor yoksa kullanıcıya nedenini söyler.
+  String _missingScoreReason(ShipType? type, double? fuel, double? distance) {
+    if (type == null) return "Skor için gemi bilgilerini girin";
+    if (type == ShipType.other) return "Bu gemi türü için CII hesaplanamıyor";
+    if (!type.hasCii) return "CII bu gemi türüne uygulanmaz";
+    if (UserSession().capacity == null) {
+      return "Skor için gemi bilgilerini girin";
+    }
+    if (fuel == null) return "Skor için yakıt tüketimini girin";
+    if (distance == null) return "Skor için günlük mesafeyi girin";
+    return "CII 5.000 GT altındaki gemilere uygulanmaz";
   }
 
   @override
   Widget build(BuildContext context) {
     final session = UserSession();
     final shipName = session.shipName ?? "Gemi adı girilmedi";
+    final shipType = ShipType.byLabel(session.shipType);
+    final fuelType = FuelType.byName(session.fuelType);
+    final capacity = session.capacity;
+    final fuelTons = parsePositiveNumber(_fuelController.text);
+    final distanceNm = parsePositiveNumber(_distanceController.text);
+    final year = DateTime.now().year;
+
+    final co2 = fuelType == null || fuelTons == null
+        ? null
+        : co2Tons(fuelType, fuelTons);
+    final cii =
+        shipType == null ||
+            capacity == null ||
+            fuelType == null ||
+            fuelTons == null ||
+            distanceNm == null
+        ? null
+        : calculateCii(
+            shipType: shipType,
+            capacity: capacity,
+            fuel: fuelType,
+            fuelTons: fuelTons,
+            distanceNm: distanceNm,
+            year: year,
+          );
 
     return Scaffold(
       appBar: AppBar(
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
           child: GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const ProfileScreen()),
-            ),
+            onTap: () => _open(const ProfileScreen()),
             child: const CircleAvatar(
               backgroundImage: AssetImage('assets/images/marine_logo.jpeg'),
               backgroundColor: Colors.transparent,
@@ -106,43 +118,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _VisualScoreCard(
-                score: impactScore,
-                shipClass: shipClass,
-                color: scoreColor,
+                cii: cii,
+                missingReason: _missingScoreReason(
+                  shipType,
+                  fuelTons,
+                  distanceNm,
+                ),
                 imoNumber: widget.imoNumber,
                 shipName: shipName,
               ),
               const SizedBox(height: 20),
 
-              TextField(
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: Color(0xFF023E8A),
-                ),
-                decoration: InputDecoration(
-                  labelText: "Günlük Yakıt Tüketimi (Ton)",
-                  errorText: _fuelError,
-                  labelStyle: const TextStyle(
-                    color: Color(0xFF023E8A),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+              if (shipType == null || fuelType == null) ...[
+                FilledButton.icon(
+                  onPressed: () => _open(const ShipDetailsScreen()),
+                  icon: const Icon(Icons.directions_boat),
+                  label: const Text("Gemi Bilgilerini Gir"),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF023E8A),
+                    minimumSize: const Size(double.infinity, 50),
                   ),
-                  prefixIcon: const Icon(
-                    Icons.gas_meter,
-                    color: Color(0xFF023E8A),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
                 ),
-                onChanged: _calculateMetrics,
+                const SizedBox(height: 20),
+              ],
+
+              _buildNumberField(
+                "Günlük Yakıt Tüketimi (Ton)",
+                Icons.gas_meter,
+                _fuelController,
+              ),
+              const SizedBox(height: 12),
+              _buildNumberField(
+                "Günlük Mesafe (Deniz Mili)",
+                Icons.explore,
+                _distanceController,
               ),
 
               const SizedBox(height: 20),
@@ -150,25 +159,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Row(
                 children: [
                   _StatCard(
-                    title: "EU ETS Tasarrufu",
-                    value: "\$${etsSavings.toStringAsFixed(0)}",
-                    icon: Icons.account_balance_wallet,
-                    color: Colors.blue,
+                    title: "Günlük CO₂ Emisyonu",
+                    value: co2 == null
+                        ? "-"
+                        : "${formatNumber(co2, decimals: 1)} ton",
+                    icon: Icons.cloud_outlined,
+                    color: Colors.blueGrey,
                   ),
                   const SizedBox(width: 16),
                   _StatCard(
-                    title: "CO2 Engellenen",
-                    value: "${co2Saved.toStringAsFixed(1)} Ton",
-                    icon: Icons.eco,
-                    color: Colors.green,
+                    title: "Günlük EU ETS Maliyeti",
+                    value: shipType != null && !shipType.hasEts
+                        ? "Kapsam dışı"
+                        : co2 == null
+                        ? "-"
+                        : "${formatNumber(etsCost(co2, VoyageScope.insideEu, year))} €",
+                    icon: Icons.euro,
+                    color: Colors.blue,
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              Text(
+                "EU ETS maliyeti AB limanları arası sefer ve ton başına "
+                "${formatNumber(assumedCarbonPrice)} € karbon fiyatı varsayımıyla "
+                "hesaplanır.",
+                style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
+              ),
 
-              _EmissionTrendChart(currentConsumption: yakitTuketimi),
+              if (cii != null)
+                _CiiCard(cii: cii, unit: shipType!.capacityUnit!, year: year),
               const SizedBox(height: 25),
 
-              _EfficiencyRecommendations(shipClass: shipClass),
+              _EfficiencyRecommendations(grade: cii?.grade),
               const SizedBox(height: 25),
 
               const Text(
@@ -184,11 +207,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _buildMenuButton(
                 context,
                 "Analitik & Optimizasyon",
-                "Metanol vs Fuel Oil Kıyaslama",
+                "Sefer, hız ve yakıt karşılaştırması",
                 Icons.compare_arrows,
-                CalculatorScreen(
-                  dailyFuelConsumption: yakitTuketimi > 0 ? yakitTuketimi : null,
-                ),
+                CalculatorScreen(fuelTons: fuelTons, distanceNm: distanceNm),
                 Colors.blueGrey,
               ),
               _buildMenuButton(
@@ -196,7 +217,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 "Liman Teşvikleri",
                 "Green Priority & İndirimler",
                 Icons.map,
-                const PortIncentivesScreen(),
+                PortIncentivesScreen(score: cii?.score),
                 Colors.orange,
               ),
               _buildMenuButton(
@@ -215,7 +236,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 "Skor Belgesi (PDF)",
                 Icons.verified_user,
                 CertificateScreen(
-                  guncelSkor: impactScore,
+                  guncelSkor: cii?.score,
                   gemiAdi: shipName,
                   imoNumber: widget.imoNumber,
                   yakitTipi: session.fuelType ?? "Belirtilmedi",
@@ -223,7 +244,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const Color(0xFF2ECC71),
               ),
 
-              _MarineLifeAwareness(score: impactScore),
+              _MarineLifeAwareness(score: cii?.score),
               const _GreenNewsFeed(),
               const SizedBox(height: 30),
               const _FooterLegalSection(),
@@ -232,6 +253,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildNumberField(
+    String label,
+    IconData icon,
+    TextEditingController controller,
+  ) {
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      style: const TextStyle(
+        fontWeight: FontWeight.bold,
+        fontSize: 16,
+        color: Color(0xFF023E8A),
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        errorText: _inputError(controller),
+        labelStyle: const TextStyle(
+          color: Color(0xFF023E8A),
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+        ),
+        prefixIcon: Icon(icon, color: const Color(0xFF023E8A)),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        filled: true,
+        fillColor: Colors.white,
+      ),
+      onChanged: (_) => setState(() {}),
     );
   }
 
@@ -283,29 +337,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
           size: 14,
           color: Color(0xFF0077B6),
         ),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => target),
-        ),
+        onTap: () => _open(target),
       ),
     );
   }
 }
 
-// --- TÜM EKSİK YARDIMCI SINIFLAR BURADA ---
+Color _gradeColor(CiiGrade grade) => switch (grade) {
+  CiiGrade.a => const Color(0xFF2ECC71),
+  CiiGrade.b => Colors.lightGreenAccent,
+  CiiGrade.c => Colors.amber,
+  CiiGrade.d => Colors.orangeAccent,
+  CiiGrade.e => Colors.redAccent,
+};
 
 class _EfficiencyRecommendations extends StatelessWidget {
-  final String shipClass;
-  const _EfficiencyRecommendations({required this.shipClass});
+  final CiiGrade? grade;
+  const _EfficiencyRecommendations({required this.grade});
 
   @override
   Widget build(BuildContext context) {
-    if (shipClass == "-" || shipClass == "A+") {
-      return Container();
+    if (grade == null) {
+      return const SizedBox.shrink();
     }
 
     List<Map<String, dynamic>> recommendations = [];
-    if (shipClass == "C") {
+    if (!grade!.compliant) {
       recommendations = [
         {
           "icon": Icons.cleaning_services,
@@ -317,7 +374,7 @@ class _EfficiencyRecommendations extends StatelessWidget {
         },
         {"icon": Icons.build, "text": "Pervane parlatma işlemi uygulayın."},
       ];
-    } else if (shipClass == "B") {
+    } else if (grade == CiiGrade.c) {
       recommendations = [
         {
           "icon": Icons.thermostat,
@@ -325,7 +382,7 @@ class _EfficiencyRecommendations extends StatelessWidget {
         },
         {"icon": Icons.schedule, "text": "Rota optimizasyonu kullanın."},
       ];
-    } else if (shipClass == "A") {
+    } else {
       return Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
@@ -339,7 +396,7 @@ class _EfficiencyRecommendations extends StatelessWidget {
             SizedBox(width: 10),
             Expanded(
               child: Text(
-                "Gemi verimliliği optimum seviyeye yakın.",
+                "Gemi, istenen karbon yoğunluğundan daha iyi durumda.",
                 style: TextStyle(color: Colors.green),
               ),
             ),
@@ -407,16 +464,14 @@ class _EfficiencyRecommendations extends StatelessWidget {
 }
 
 class _VisualScoreCard extends StatelessWidget {
-  final int score;
-  final String shipClass;
-  final Color color;
+  final CiiResult? cii;
+  final String missingReason;
   final String imoNumber;
   final String shipName;
 
   const _VisualScoreCard({
-    required this.score,
-    required this.shipClass,
-    required this.color,
+    required this.cii,
+    required this.missingReason,
     required this.imoNumber,
     required this.shipName,
   });
@@ -474,17 +529,17 @@ class _VisualScoreCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            "$score",
+            "${cii?.score ?? '-'}",
             style: TextStyle(
               fontSize: 48,
               fontWeight: FontWeight.bold,
-              color: color,
+              color: cii == null ? Colors.grey : _gradeColor(cii!.grade),
             ),
           ),
           Text(
-            shipClass == "-"
-                ? "Skor için yakıt tüketimini girin"
-                : "Durum: ${score > 70 ? 'Mükemmel' : 'Geliştirilmeli'} (Sınıf $shipClass)",
+            cii == null
+                ? missingReason
+                : "Durum: ${cii!.grade.description} (Sınıf ${cii!.grade.label})",
             style: const TextStyle(color: Colors.white, fontSize: 14),
           ),
         ],
@@ -534,21 +589,16 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _EmissionTrendChart extends StatelessWidget {
-  final double currentConsumption;
-  const _EmissionTrendChart({required this.currentConsumption});
+/// Geminin karbon yoğunluğunu o yıl gereken değerle ve A–E sınıflarıyla gösterir.
+class _CiiCard extends StatelessWidget {
+  final CiiResult cii;
+  final String unit;
+  final int year;
+  const _CiiCard({required this.cii, required this.unit, required this.year});
 
   @override
   Widget build(BuildContext context) {
-    // Örnek geçmiş verileri (sabit)
-    final List<double> history = [95, 110, 105, 98];
-    // Güncel veriyi sona ekle
-    final List<double> data = [...history, currentConsumption];
-
-    // Ölçekleme için maksimum değeri makul bir seviyede tut (örn: 200)
-    // Böylece 100 girince orta boy, 200 girince tam boy olur
-    const double maxScale = 200.0;
-
+    final difference = (cii.attained / cii.required - 1) * 100;
     return Container(
       margin: const EdgeInsets.only(top: 20),
       padding: const EdgeInsets.all(15),
@@ -559,49 +609,52 @@ class _EmissionTrendChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            "Emisyon Trendi (Son 5 Gün)",
-            style: TextStyle(fontWeight: FontWeight.bold),
+          Text(
+            "Karbon Yoğunluğu (CII $year)",
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: data.asMap().entries.map((entry) {
-              int index = entry.key;
-              double val = entry.value;
-              bool isCurrent = index == data.length - 1;
-
-              // Yükseklik hesaplama (max 100px)
-              double height = (val / maxScale * 100).clamp(10, 100);
-
-              return Tooltip(
-                message: "${val.toStringAsFixed(1)} Ton",
-                child: Column(
-                  children: [
-                    Container(
-                      width: 20,
-                      height: height,
-                      decoration: BoxDecoration(
-                        // Güncel değer yüksekse kırmızı, düşükse yeşil, normalse turuncu olabilir
-                        // Şimdilik sadece güncel günü ayırmak için renk verelim
-                        color: isCurrent
-                            ? (val > 120
-                                  ? Colors.redAccent
-                                  : Colors.orangeAccent)
-                            : Colors.blueGrey[100],
-                        borderRadius: BorderRadius.circular(5),
+            children: [
+              for (final grade in CiiGrade.values)
+                Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: grade == cii.grade
+                          ? _gradeColor(grade)
+                          : Colors.blueGrey[50],
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      grade.label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: grade == cii.grade
+                            ? Colors.black87
+                            : Colors.blueGrey,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isCurrent ? "Bugün" : "G-${4 - index}",
-                      style: TextStyle(fontSize: 10, color: Colors.grey[600]),
-                    ),
-                  ],
+                  ),
                 ),
-              );
-            }).toList(),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text("Geminiz: ${formatNumber(cii.attained, decimals: 2)}"),
+          Text("Gereken: ${formatNumber(cii.required, decimals: 2)}"),
+          Text(
+            "Gerekenden %${formatNumber(difference.abs(), decimals: 1)} "
+            "${difference > 0 ? 'yüksek' : 'düşük'}",
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "Birim: g CO₂ / ($unit · deniz mili). Resmi sınıf bir yılın toplam "
+            "verisiyle ve yalnızca 5.000 GT ve üzeri gemilere verilir; bu sonuç "
+            "günlük veriden tahmindir.",
+            style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
           ),
         ],
       ),
@@ -610,7 +663,7 @@ class _EmissionTrendChart extends StatelessWidget {
 }
 
 class _MarineLifeAwareness extends StatelessWidget {
-  final int score;
+  final int? score;
   const _MarineLifeAwareness({required this.score});
 
   @override
@@ -642,30 +695,32 @@ class _MarineLifeAwareness extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            "Verimlilik puanınız ($score) yükseldikçe deniz ekosistemi üzerindeki baskı azalmaktadır.",
+            "Daha az yakıt yakmak, denizlerin ısınmasına ve asitlenmesine yol açan CO₂ emisyonunu azaltır.",
             style: const TextStyle(color: Color(0xFF455A64), fontSize: 13),
           ),
-          const SizedBox(height: 15),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: score / 100,
-              minHeight: 8,
-              backgroundColor: Colors.white,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFF0277BD),
+          if (score != null) ...[
+            const SizedBox(height: 15),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: LinearProgressIndicator(
+                value: score! / 100,
+                minHeight: 8,
+                backgroundColor: Colors.white,
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  Color(0xFF0277BD),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            "Biodiversity Protection Index: %$score",
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF01579B),
+            const SizedBox(height: 8),
+            Text(
+              "Skorunuz: $score / 100",
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF01579B),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

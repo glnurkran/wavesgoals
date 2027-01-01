@@ -11,7 +11,7 @@
 </p>
 
 > **Not:** WavesGoals, [GDG BANÜ AppJam] için geliştirilmiş bir **prototiptir**. Arayüz ve
-> akışlar çalışır durumdadır; hesaplamalar sadeleştirilmiş katsayılarla yapılır ve
+> akışlar çalışır durumdadır; skor IMO'nun CII formülüyle günlük veriden tahmin edilir ve
 > sunucu, veritabanı ya da gerçek kimlik doğrulama henüz yoktur. Ayrıntılar için
 > [Mevcut Durum](#-mevcut-durum) bölümüne bakın.
 
@@ -19,7 +19,7 @@
 
 **WavesGoals**, denizcilik sektörünün karbonsuzlaşma hedeflerini (IMO 2030/2050, EU ETS, CII)
 desteklemek için tasarlanmış bir operasyonel karar destek ve skorlama uygulamasıdır. Gemi
-işletmecilerine yakıt tüketimi verisinden yola çıkarak emisyon, karbon vergisi tasarrufu ve
+işletmecilerine yakıt tüketimi verisinden yola çıkarak emisyon, EU ETS maliyeti ve
 çevresel performans skoru (**Marine Impact Score – MIS**) sunar; bu skoru liman teşvikleri,
 sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 
@@ -33,8 +33,8 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 - **Veri güvenliği:** Denizcilik verileri siber saldırılara ve manipülasyona açıktır (IMO MSC.428(98)).
 
 ### Çözüm
-- **Marine Impact Score (MIS):** Yakıt tüketimine göre gemiyi A+ / A / B / C sınıflarına ayıran skorlama.
-- **Ekonomik optimizasyon:** Yakıt tipi ve rota seçeneklerine göre emisyon ve vergi tasarrufu senaryoları.
+- **Marine Impact Score (MIS):** Yakıt, mesafe ve kapasiteye göre gemiyi CII'nin A–E sınıflarına yerleştiren skorlama.
+- **Ekonomik optimizasyon:** Yakıt tipi ve hız seçeneklerine göre emisyon ve EU ETS maliyeti senaryoları.
 - **Paylaşılabilir çıktı:** Skorun PDF sertifika olarak dışa aktarılması.
 
 ---
@@ -45,26 +45,49 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 |---|---|---|
 | Açılış (Splash) | `lib/screens/splash_screen.dart` | 3 sn marka ekranı, ardından girişe yönlendirir. |
 | Giriş | `lib/screens/login_screen.dart` | IMO numarası + şifre formu (form doğrulamalı). |
-| Kayıt | `lib/screens/register_screen.dart` | IMO (kontrol basamağı doğrulanır), e-posta, gemi adı, gemi tipi ve yakıt türü ile kayıt. |
+| Kayıt | `lib/screens/register_screen.dart` | IMO (kontrol basamağı doğrulanır), e-posta, gemi adı, gemi tipi, kapasite ve yakıt türü ile kayıt. |
+| Gemi Bilgileri | `lib/screens/ship_details_screen.dart` | Skor için gereken gemi bilgilerini girme ve düzenleme. |
 | Kişiselleştirme | `lib/screens/onboarding_screen.dart` | Bilgi seviyesi seçimi (Sade / Dengeli / Detaylı). |
-| Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt tüketiminden CO₂ tasarrufu, EU ETS tasarrufu ve MIS skoru hesaplar; emisyon trendi, verimlilik önerileri, deniz yaşamı farkındalığı ve sektörel haberler. |
-| Stratejik Analiz | `lib/screens/calculator_screen.dart` | Rota mesafesi, yakıt tipi ve navigasyon stratejisine (Eco-Route / Standard / Fastest) göre tüketim, vergi tasarrufu ve CII uyarısı. |
+| Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt ve mesafeden CO₂ emisyonu, EU ETS maliyeti, CII sınıfı ve MIS skoru hesaplar; verimlilik önerileri, deniz yaşamı farkındalığı ve sektörel haberler. |
+| Stratejik Analiz | `lib/screens/calculator_screen.dart` | Mesafe, yakıt, hız stratejisi ve sefer kapsamına göre emisyon, EU ETS maliyeti, CII sınıfı ve standart hıza göre fark; yakıt türlerinin eşit enerjide kıyası. |
 | P&I Sigorta Risk Analizi | `lib/screens/insurance_risk_screen.dart` | Güvenlik kriterlerine göre risk skoru ve sigortacıya rapor gönderme akışı. |
 | Yeşil Liman Avantajları | `lib/screens/port_incentives_screen.dart` | MIS eşiğine göre liman indirimleri (Rotterdam, Singapur, Ambarlı). |
-| MIS Sertifikası | `lib/screens/certificate_screen.dart` | Gemi bilgisi ve skorla PDF sertifika üretip paylaşır; en az 64 puan (B sınıfı) gerekir (`pdf` + `printing`). |
+| MIS Sertifikası | `lib/screens/certificate_screen.dart` | Gemi bilgisi ve skorla PDF sertifika üretip paylaşır; en az 50 puan (C sınıfı) gerekir (`pdf` + `printing`). |
 | Profil | `lib/screens/profile_screen.dart` | Oturumdaki gemi bilgileri ve çıkış. |
 
-### MIS skorlama mantığı (Dashboard)
+### Hesaplama yöntemi (`lib/services/emissions.dart`)
 
-| Günlük yakıt (ton) | Sınıf | MIS |
-|---|---|---|
-| ≤ 60 | A+ | 96 |
-| ≤ 100 | A | 82 |
-| ≤ 160 | B | 64 |
-| > 160 | C | 42 |
+Dashboard ve Stratejik Analiz aynı fonksiyonları kullanır.
 
-- CO₂ tasarrufu = yakıt × 3,11 (ton CO₂ / ton yakıt) × %15 (verimlilik varsayımı)
-- EU ETS tasarrufu = CO₂ tasarrufu × 85 € (ton başına karbon fiyatı varsayımı)
+- CO₂ (ton) = yakıt × katsayı. HFO 3,114, MGO/MDO 3,206, LNG 2,750, metanol 1,375.
+- Gerçekleşen CII = CO₂ (g) / (kapasite × deniz mili). Kapasite DWT, ro-ro ve yolcu gemilerinde GT'dir.
+- Gereken CII = a × kapasite^-c × (1 − yıllık azaltım oranı). Oran 2026 için %11, 2027 için %13,625, 2030 için %21,5.
+- Sınıf, gerçekleşen / gereken oranının gemi tipine ait sınırlarla karşılaştırılmasıyla bulunur.
+
+| CII sınıfı | MIS |
+|---|---|
+| A | 85–100 |
+| B | 70–84 |
+| C (gereken değeri karşılar) | 50–69 |
+| D | 30–49 |
+| E | 0–29 |
+
+MIS puan aralıkları WavesGoals'a özgüdür; A–E sınıfları IMO'nundur.
+
+- EU ETS maliyeti = CO₂ × sefer payı (AB içi %100, AB–AB dışı %50, AB dışı %0) × yıllık pay (2024 %40, 2025 %70, 2026'dan itibaren %100) × 85 €. **85 € bir varsayımdır**, güncel piyasa fiyatı değildir.
+- Hız stratejisi: aynı mesafede tüketim hızın karesiyle değişir (%10 yavaş ≈ %19 az yakıt). Bu da genel bir yaklaşımdır.
+
+**Sınırlar:** Resmi CII bir yılın toplam verisiyle ve 5.000 GT üzeri gemilere verilir; uygulama günlük
+veriden tahmin yapar ve düzeltme faktörlerini uygulamaz. Römorkör, balıkçı ve "Diğer" gemilere skor
+verilmez. LNG'nin metan kaçağı, EU ETS'nin 2026'dan itibaren kapsadığı CH₄ ve N₂O ile yakıtların üretim
+emisyonu dahil değildir.
+
+Kaynaklar: IMO [MEPC.353(78)](https://wwwcdn.imo.org/localresources/en/OurWork/Environment/Documents/Air%20pollution/MEPC.353\(78\).pdf),
+[MEPC.354(78)](https://wwwcdn.imo.org/localresources/en/OurWork/Environment/Documents/Air%20pollution/MEPC.354\(78\).pdf),
+[MEPC.391(81)](https://wwwcdn.imo.org/localresources/en/OurWork/Environment/Documents/annex/MEPC%2081/Annex%2010.pdf),
+[MEPC.400(83)](https://wwwcdn.imo.org/localresources/en/OurWork/Environment/Documents/MEPC%2083-17-Add.1%20-%20Annex%204.pdf),
+[MEPC.308(73)](https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MEPCDocuments/MEPC.308\(73\).pdf);
+AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/transport-decarbonisation/reducing-emissions-shipping-sector/faq-maritime-transport-eu-emissions-trading-system-ets_en).
 
 ---
 
@@ -73,7 +96,7 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 | Bileşen | Durum |
 |---|---|
 | Arayüz akışı (Splash → Giriş/Kayıt → Dashboard → modüller) | ✅ Çalışıyor |
-| MIS, CO₂ ve EU ETS hesapları | ✅ Çalışıyor (sabit katsayılarla) |
+| MIS, CO₂ ve EU ETS hesapları | ✅ Çalışıyor (IMO katsayılarıyla, günlük veriden tahmin; karbon fiyatı varsayımdır) |
 | PDF sertifika üretimi ve paylaşımı | ✅ Çalışıyor |
 | Kimlik doğrulama | ⚠️ Simülasyon: şifre kontrol edilmez, kayıtlar kalıcı değildir (yalnızca bellekte `UserSession`) |
 | Sigortacıya rapor gönderme | ⚠️ Simülasyon: gerçek bir gönderim yapılmaz |
@@ -145,7 +168,7 @@ Her push ve pull request'te bu iki komut GitHub Actions ile otomatik çalışır
 - [ ] Gerçek kimlik doğrulama ve kalıcı veri (ör. Firebase Auth + Firestore)
 - [ ] `NewsService` ile canlı denizcilik haber akışının Dashboard'a bağlanması
 - [ ] Rota haritası ekranının uygulama akışına eklenmesi
-- [ ] Emisyon katsayılarının yakıt tipine göre (HFO, MGO, LNG, metanol) ayrıştırılması ve resmi CII formülüyle hesaplama
+- [ ] Yıllık toplam veriyle CII hesabı ve güncel karbon fiyatı
 - [ ] **AI-Route:** Hava ve deniz durumuna göre rota optimizasyonu
 - [ ] **IoT entegrasyonu:** Gemi sensörlerinden canlı telemetri
 - [ ] **Doğrulanabilir sertifika:** QR / imza ile doğrulanabilen PDF raporlar

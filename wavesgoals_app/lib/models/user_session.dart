@@ -12,6 +12,7 @@ class UserSession {
   String? shipName;
   String? shipType;
   String? fuelType;
+  double? capacity; // DWT, ro-ro ve yolcu gemilerinde GT
   String? level; // Sade, Dengeli, Detaylı
 
   // Verileri temizleme metodu (Çıkış yaparken kullanılır)
@@ -21,6 +22,7 @@ class UserSession {
     shipName = null;
     shipType = null;
     fuelType = null;
+    capacity = null;
     level = null;
   }
 }
