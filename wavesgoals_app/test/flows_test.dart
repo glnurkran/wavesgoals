@@ -52,7 +52,7 @@ void main() {
 
     await tester.tap(find.byType(CircleAvatar).first);
     await tester.pumpAndSettle();
-    expect(find.text('IMO ID: 9074729'), findsOneWidget);
+    expect(find.text('IMO: 9074729'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Oturumu Kapat'));
     await tester.tap(find.text('Oturumu Kapat'));
@@ -105,8 +105,8 @@ void main() {
     await tester.ensureVisible(find.text('Kayıt Ol'));
     await tester.tap(find.text('Kayıt Ol'));
     await settleFor(tester, 2000);
-    expect(UserSession().shipType, 'Tanker');
-    expect(UserSession().fuelType, 'LNG');
+    expect(UserSession().shipType, ShipType.tanker);
+    expect(UserSession().fuelType, FuelType.lng);
     expect(UserSession().capacity, 60000);
   });
 
@@ -115,8 +115,8 @@ void main() {
   ) async {
     usePhoneScreen(tester);
     UserSession()
-      ..shipType = 'Dökme Yük Gemisi'
-      ..fuelType = 'HFO'
+      ..shipType = ShipType.bulkCarrier
+      ..fuelType = FuelType.hfo
       ..capacity = 60000;
     await tester.pumpWidget(
       const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
@@ -127,7 +127,7 @@ void main() {
     final cii = calculateCii(
       shipType: ShipType.bulkCarrier,
       capacity: 60000,
-      fuel: FuelType.byName('HFO')!,
+      fuel: FuelType.hfo,
       fuelTons: 30,
       distanceNm: 320,
       year: DateTime.now().year,
@@ -136,8 +136,8 @@ void main() {
     expect(find.text('93,4 ton'), findsOneWidget);
     expect(find.text('7.941 €'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Analitik & Optimizasyon'));
-    await tester.tap(find.text('Analitik & Optimizasyon'));
+    await tester.ensureVisible(find.text('Sefer Analizi'));
+    await tester.tap(find.text('Sefer Analizi'));
     await tester.pumpAndSettle();
     expect(find.text('${cii.grade.label} (${cii.score} puan)'), findsOneWidget);
     expect(find.text('93,4 ton'), findsOneWidget);
@@ -197,8 +197,8 @@ void main() {
     usePhoneScreen(tester);
     UserSession()
       ..shipName = 'Karadeniz Yıldızı'
-      ..shipType = 'Tanker'
-      ..fuelType = 'HFO'
+      ..shipType = ShipType.tanker
+      ..fuelType = FuelType.hfo
       ..capacity = 60000;
     await tester.pumpWidget(
       const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),

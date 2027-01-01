@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../l10n/app_language.dart';
 import 'dart:async';
 import 'login_screen.dart';
 
@@ -55,8 +57,11 @@ class _SplashScreenState extends State<SplashScreen> {
                   letterSpacing: 3,
                 ),
               ),
-              const Text(
-                "Green Fuel & Compliance System",
+              Text(
+                context.tr(
+                  "Yeşil Yakıt ve Emisyon Takibi",
+                  "Green Fuel and Emissions Tracking",
+                ),
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 16,

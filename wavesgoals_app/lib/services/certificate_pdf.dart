@@ -4,6 +4,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../l10n/app_language.dart';
+
 const _badgeSvg =
     '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">'
     '<circle cx="12" cy="12" r="11" fill="#4CAF50"/>'
@@ -43,7 +45,7 @@ Future<Uint8List> buildCertificatePdf({
             pw.SvgImage(svg: _badgeSvg, width: 80, height: 80),
             pw.SizedBox(height: 20),
             pw.Text(
-              'WAVESGOALS SKOR BELGESİ',
+              tr('WAVESGOALS SKOR BELGESİ', 'WAVESGOALS SCORE CERTIFICATE'),
               style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
             ),
             pw.Padding(
@@ -53,12 +55,12 @@ Future<Uint8List> buildCertificatePdf({
               ),
               child: pw.Divider(thickness: 1),
             ),
-            _infoRow('Gemi Adı:', shipName),
+            _infoRow(tr('Gemi Adı:', 'Ship Name:'), shipName),
             _infoRow('IMO No:', imoNumber),
-            _infoRow('Yakıt Tipi:', fuelType),
+            _infoRow(tr('Yakıt Tipi:', 'Fuel Type:'), fuelType),
             pw.SizedBox(height: 50),
             pw.Text(
-              'GÜNCEL SKOR',
+              tr('GÜNCEL SKOR', 'CURRENT SCORE'),
               style: const pw.TextStyle(color: PdfColors.grey, fontSize: 16),
             ),
             pw.SizedBox(height: 10),
@@ -72,8 +74,11 @@ Future<Uint8List> buildCertificatePdf({
             ),
             pw.SizedBox(height: 30),
             pw.Text(
-              'Bu belge WavesGoals prototipi tarafından üretilmiştir; resmi bir '
-              'uyum belgesi değildir.',
+              tr(
+                'Bu belge WavesGoals prototipi tarafından üretilmiştir; resmi bir '
+                    'uyum belgesi değildir.',
+                'This document was produced by the WavesGoals prototype; it is not an official compliance document.',
+              ),
               textAlign: pw.TextAlign.center,
               style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey),
             ),

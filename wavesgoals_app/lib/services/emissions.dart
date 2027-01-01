@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import '../l10n/app_language.dart';
+
 /// Emisyon, CII ve EU ETS hesapları. Dashboard ve Analitik ekranları aynı
 /// fonksiyonları kullanır; aynı girdiler her yerde aynı sonucu verir.
 ///
@@ -10,7 +12,8 @@ import 'dart:math';
 /// - Yakıt katsayıları: IMO MEPC.391(81) Ek 2; metanol için MEPC.308(73)
 
 class FuelType {
-  final String name;
+  final String _turkishName;
+  final String _englishName;
 
   /// Yanan ton yakıt başına ton CO₂.
   final double co2Factor;
@@ -18,18 +21,23 @@ class FuelType {
   /// Alt ısıl değer (MJ/kg).
   final double lowerHeatingValue;
 
-  const FuelType(this.name, this.co2Factor, this.lowerHeatingValue);
+  const FuelType._(
+    this._turkishName,
+    this._englishName,
+    this.co2Factor,
+    this.lowerHeatingValue,
+  );
 
-  static const values = [
-    FuelType('HFO', 3.114, 40.2),
-    FuelType('MGO / MDO', 3.206, 42.7),
-    // Motordan kaçan yanmamış metan (methane slip) dahil değildir.
-    FuelType('LNG', 2.750, 48.0),
-    FuelType('Metanol', 1.375, 19.9),
-  ];
+  String get name => tr(_turkishName, _englishName);
 
-  static FuelType? byName(String? name) =>
-      values.where((fuel) => fuel.name == name).firstOrNull;
+  static const hfo = FuelType._('HFO', 'HFO', 3.114, 40.2);
+  static const mgo = FuelType._('MGO / MDO', 'MGO / MDO', 3.206, 42.7);
+
+  /// Motordan kaçan yanmamış metan (methane slip) dahil değildir.
+  static const lng = FuelType._('LNG', 'LNG', 2.750, 48.0);
+  static const methanol = FuelType._('Metanol', 'Methanol', 1.375, 19.9);
+
+  static const values = [hfo, mgo, lng, methanol];
 }
 
 /// CII referans çizgisi (a · kapasite^-c) ve sınıf sınırları.
@@ -50,31 +58,31 @@ class CiiParameters {
 }
 
 enum ShipType {
-  bulkCarrier('Dökme Yük Gemisi', 'DWT'),
-  tanker('Tanker', 'DWT'),
-  container('Konteyner Gemisi', 'DWT'),
-  generalCargo('Genel Kargo Gemisi', 'DWT'),
-  roRoCargo('Ro-Ro Kargo Gemisi', 'GT'),
-  roRoPassenger('Feribot (Ro-Ro Yolcu)', 'GT'),
-  cruise('Kruvaziyer', 'GT'),
-  tug('Römorkör', null),
-  fishing('Balıkçı Gemisi', null),
-  other('Diğer', null);
+  bulkCarrier('Dökme Yük Gemisi', 'Bulk Carrier', 'DWT'),
+  tanker('Tanker', 'Tanker', 'DWT'),
+  container('Konteyner Gemisi', 'Container Ship', 'DWT'),
+  generalCargo('Genel Kargo Gemisi', 'General Cargo Ship', 'DWT'),
+  roRoCargo('Ro-Ro Kargo Gemisi', 'Ro-Ro Cargo Ship', 'GT'),
+  roRoPassenger('Feribot (Ro-Ro Yolcu)', 'Ferry (Ro-Ro Passenger)', 'GT'),
+  cruise('Kruvaziyer', 'Cruise Ship', 'GT'),
+  tug('Römorkör', 'Tug', null),
+  fishing('Balıkçı Gemisi', 'Fishing Vessel', null),
+  other('Diğer', 'Other', null);
 
-  final String label;
+  final String _turkish;
+  final String _english;
 
   /// CII'de kullanılan kapasite birimi; null ise CII hesaplanmaz.
   final String? capacityUnit;
 
-  const ShipType(this.label, this.capacityUnit);
+  const ShipType(this._turkish, this._english, this.capacityUnit);
+
+  String get label => tr(_turkish, _english);
 
   bool get hasCii => capacityUnit != null;
 
   /// Römorkör ve balıkçı gemileri EU ETS kapsamında değildir.
   bool get hasEts => this != tug && this != fishing;
-
-  static ShipType? byLabel(String? label) =>
-      values.where((type) => type.label == label).firstOrNull;
 
   CiiParameters? ciiParameters(double capacity) => switch (this) {
     bulkCarrier => const CiiParameters(4745, 0.622, [
@@ -110,18 +118,27 @@ double ciiReductionPercent(int year) => const {
 }[year.clamp(2023, 2030)]!;
 
 enum CiiGrade {
-  a('A', 'Çok iyi', 85, 100),
-  b('B', 'İyi', 70, 84),
-  c('C', 'Yeterli', 50, 69),
-  d('D', 'Geliştirilmeli', 30, 49),
-  e('E', 'Yetersiz', 0, 29);
+  a('A', 'Çok iyi', 'Very good', 85, 100),
+  b('B', 'İyi', 'Good', 70, 84),
+  c('C', 'Yeterli', 'Adequate', 50, 69),
+  d('D', 'Geliştirilmeli', 'Needs improvement', 30, 49),
+  e('E', 'Yetersiz', 'Poor', 0, 29);
 
   final String label;
-  final String description;
+  final String _turkish;
+  final String _english;
   final int minScore;
   final int maxScore;
 
-  const CiiGrade(this.label, this.description, this.minScore, this.maxScore);
+  const CiiGrade(
+    this.label,
+    this._turkish,
+    this._english,
+    this.minScore,
+    this.maxScore,
+  );
+
+  String get description => tr(_turkish, _english);
 
   /// C ve üzeri, gemiden istenen karbon yoğunluğunu karşılar.
   bool get compliant => index <= c.index;
@@ -179,16 +196,19 @@ CiiResult? calculateCii({
 const double assumedCarbonPrice = 85;
 
 enum VoyageScope {
-  insideEu('AB limanları arası', 1),
-  toOrFromEu('AB ile AB dışı arası', 0.5),
-  outsideEu('AB dışı limanlar arası', 0);
+  insideEu('AB limanları arası', 'Between EU ports', 1),
+  toOrFromEu('AB ile AB dışı arası', 'Between EU and non-EU ports', 0.5),
+  outsideEu('AB dışı limanlar arası', 'Between non-EU ports', 0);
 
-  final String label;
+  final String _turkish;
+  final String _english;
 
   /// Emisyonun EU ETS kapsamına giren payı.
   final double share;
 
-  const VoyageScope(this.label, this.share);
+  const VoyageScope(this._turkish, this._english, this.share);
+
+  String get label => tr(_turkish, _english);
 }
 
 /// Emisyonun o yıl için teslim edilmesi gereken payı.
@@ -204,14 +224,17 @@ double etsCost(double co2, VoyageScope scope, int year) =>
 
 /// Aynı mesafede yakıt tüketimi kabaca hızın karesiyle değişir.
 enum SpeedStrategy {
-  standard('Standart hız', 1),
-  eco('Ekonomik (%10 yavaş)', 0.9),
-  fast('Hızlı (%10 hızlı)', 1.1);
+  standard('Standart hız', 'Standard speed', 1),
+  eco('Ekonomik (%10 yavaş)', 'Eco (10% slower)', 0.9),
+  fast('Hızlı (%10 hızlı)', 'Fast (10% faster)', 1.1);
 
-  final String label;
+  final String _turkish;
+  final String _english;
   final double speedFactor;
 
-  const SpeedStrategy(this.label, this.speedFactor);
+  const SpeedStrategy(this._turkish, this._english, this.speedFactor);
+
+  String get label => tr(_turkish, _english);
 
   double get fuelFactor => speedFactor * speedFactor;
   double get durationFactor => 1 / speedFactor;

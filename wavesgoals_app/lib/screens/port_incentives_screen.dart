@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_language.dart';
+import '../widgets/content_width.dart';
 
 class PortIncentivesScreen extends StatelessWidget {
-  /// Dashboard'da hesaplanan skor; hesaplanmadıysa null.
+  /// Ana ekranda hesaplanan skor; hesaplanmadıysa null.
   final int? score;
 
   const PortIncentivesScreen({super.key, this.score});
@@ -9,31 +11,79 @@ class PortIncentivesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Yeşil Liman Avantajları")),
-      body: ListView(
+      appBar: AppBar(
+        title: Text(
+          context.tr("Yeşil Liman Avantajları", "Green Port Incentives"),
+        ),
+      ),
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            score == null
-                ? "Skorunuz henüz hesaplanmadı; uygunluk gösterilemiyor."
-                : "Güncel skorunuz: $score / 100",
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        child: ContentWidth(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                score == null
+                    ? context.tr(
+                        "Skorunuz henüz hesaplanmadı; uygunluk gösterilemiyor.",
+                        "Your score has not been calculated yet, so eligibility cannot be shown.",
+                      )
+                    : context.tr(
+                        "Güncel skorunuz: $score / 100",
+                        "Your current score: $score / 100",
+                      ),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                context.tr(
+                  "Liman koşulları örnek veridir, resmi tarife değildir.",
+                  "Port terms are sample data, not an official tariff.",
+                ),
+                style: TextStyle(color: Colors.blueGrey, fontSize: 12),
+              ),
+              const SizedBox(height: 16),
+              _buildPortCard(
+                context,
+                "Rotterdam",
+                80,
+                context.tr('%15 İndirim', '15% Discount'),
+                context.tr("Öncelikli Yanaşma", "Priority Berthing"),
+              ),
+              _buildPortCard(
+                context,
+                context.tr("Singapur", "Singapore"),
+                75,
+                context.tr('%10 İndirim', '10% Discount'),
+                context.tr(
+                  "Limanda Ücretsiz Tatlı Su",
+                  "Free Fresh Water in Port",
+                ),
+              ),
+              _buildPortCard(
+                context,
+                "İstanbul (Ambarlı)",
+                85,
+                context.tr('%20 İndirim', '20% Discount'),
+                context.tr("Atık Alım Muafiyeti", "Waste Reception Fee Waiver"),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          const Text(
-            "Liman koşulları örnek veridir, resmi tarife değildir.",
-            style: TextStyle(color: Colors.blueGrey, fontSize: 12),
-          ),
-          const SizedBox(height: 16),
-          _buildPortCard("Rotterdam", 80, "%15 İndirim", "Öncelikli Yanaşma (Green Lane)"),
-          _buildPortCard("Singapur", 75, "%10 İndirim", "Limanda Ücretsiz Tatlı Su"),
-          _buildPortCard("İstanbul (Ambarlı)", 85, "%20 İndirim", "Atık Alım Muafiyeti"),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildPortCard(String name, int minScore, String discount, String perk) {
+  Widget _buildPortCard(
+    BuildContext context,
+    String name,
+    int minScore,
+    String discount,
+    String perk,
+  ) {
     return Card(
       elevation: 4,
       margin: const EdgeInsets.only(bottom: 16),
@@ -45,16 +95,40 @@ class PortIncentivesScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                Expanded(
+                  child: Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(color: Colors.green[100], borderRadius: BorderRadius.circular(8)),
-                  child: Text(discount, style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-                )
+                  decoration: BoxDecoration(
+                    color: Colors.green[100],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    discount,
+                    style: const TextStyle(
+                      color: Colors.green,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               ],
             ),
             const Divider(),
-            Text("Gereksinim: MIS ≥ $minScore", style: const TextStyle(color: Colors.blueGrey)),
+            Text(
+              context.tr(
+                "Gereksinim: skor ≥ $minScore",
+                "Requirement: score ≥ $minScore",
+              ),
+              style: const TextStyle(color: Colors.blueGrey),
+            ),
             if (score != null) ...[
               const SizedBox(height: 8),
               Row(
@@ -65,10 +139,18 @@ class PortIncentivesScreen extends StatelessWidget {
                     size: 18,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    score! >= minScore
-                        ? "Koşulu sağlıyorsunuz"
-                        : "${minScore - score!} puan eksik",
+                  Expanded(
+                    child: Text(
+                      score! >= minScore
+                          ? context.tr(
+                              "Koşulu sağlıyorsunuz",
+                              "You meet the requirement",
+                            )
+                          : context.tr(
+                              "${minScore - score!} puan eksik",
+                              "${minScore - score!} points short",
+                            ),
+                    ),
                   ),
                 ],
               ),
@@ -78,7 +160,12 @@ class PortIncentivesScreen extends StatelessWidget {
               children: [
                 const Icon(Icons.star, color: Colors.orange, size: 18),
                 const SizedBox(width: 8),
-                Text(perk, style: const TextStyle(fontStyle: FontStyle.italic)),
+                Expanded(
+                  child: Text(
+                    perk,
+                    style: const TextStyle(fontStyle: FontStyle.italic),
+                  ),
+                ),
               ],
             ),
           ],

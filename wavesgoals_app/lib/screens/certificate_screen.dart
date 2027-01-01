@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import '../l10n/app_language.dart';
 import '../services/certificate_pdf.dart';
 import '../services/emissions.dart';
+import '../widgets/content_width.dart';
 
 class CertificateScreen extends StatelessWidget {
-  // Dashboard'dan gelen veriler
+  // Ana ekrandan gelen veriler
   final int? guncelSkor; // Skor hesaplanamadıysa null
   final String gemiAdi;
   final String imoNumber;
@@ -36,14 +38,16 @@ class CertificateScreen extends StatelessWidget {
     // PDF'i indir/paylaş
     await Printing.sharePdf(
       bytes: bytes,
-      filename: 'waves_goals_certificate.pdf',
+      filename: tr('wavesgoals_skor_belgesi.pdf', 'wavesgoals_certificate.pdf'),
     );
 
     // Kullanıcıya bilgi ver
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("PDF başarıyla oluşturuldu ve indirilmeye hazır."),
+        SnackBar(
+          content: Text(
+            context.tr("PDF oluşturuldu.", "The PDF has been created."),
+          ),
         ),
       );
     }
@@ -54,21 +58,23 @@ class CertificateScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F9),
       appBar: AppBar(
-        title: const Text(
-          "MIS Sertifikası",
+        title: Text(
+          context.tr("Skor Belgesi", "Score Certificate"),
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: const Color(0xFF0D1B2A),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
-        child: Column(
-          children: [
-            // --- SERTİFİKA GÖRSEL ALANI ---
-            Expanded(
-              child: Container(
+        child: ContentWidth(
+          maxWidth: 560,
+          child: Column(
+            children: [
+              // --- SERTİFİKA GÖRSEL ALANI ---
+              Container(
                 width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 30),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -97,8 +103,15 @@ class CertificateScreen extends StatelessWidget {
                     const SizedBox(height: 20),
                     Text(
                       _eligible
-                          ? "WAVESGOALS SKOR BELGESİ"
-                          : "BELGE KOŞULU SAĞLANMADI",
+                          ? context.tr(
+                              "WAVESGOALS SKOR BELGESİ",
+                              "WAVESGOALS SCORE CERTIFICATE",
+                            )
+                          : context.tr(
+                              "BELGE KOŞULU SAĞLANMADI",
+                              "REQUIREMENT NOT MET",
+                            ),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -112,12 +125,18 @@ class CertificateScreen extends StatelessWidget {
                       ),
                       child: Divider(height: 1),
                     ),
-                    _buildInfoRow("Gemi Adı:", gemiAdi),
+                    _buildInfoRow(
+                      context.tr("Gemi Adı:", "Ship Name:"),
+                      gemiAdi,
+                    ),
                     _buildInfoRow("IMO No:", imoNumber),
-                    _buildInfoRow("Yakıt Tipi:", yakitTipi),
+                    _buildInfoRow(
+                      context.tr("Yakıt Türü:", "Fuel Type:"),
+                      yakitTipi,
+                    ),
                     const SizedBox(height: 50),
-                    const Text(
-                      "GÜNCEL SKOR",
+                    Text(
+                      context.tr("GÜNCEL SKOR", "CURRENT SCORE"),
                       style: TextStyle(
                         color: Colors.blueGrey,
                         fontSize: 14,
@@ -136,57 +155,66 @@ class CertificateScreen extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 25),
-            if (!_eligible) ...[
+              const SizedBox(height: 25),
+              if (!_eligible) ...[
+                Text(
+                  guncelSkor == null
+                      ? context.tr(
+                          "Skor henüz hesaplanmadı. Ana ekranda gemi bilgilerini, yakıtı ve mesafeyi girin.",
+                          "No score yet. Enter the ship details, fuel and distance on the home screen.",
+                        )
+                      : context.tr(
+                          "Belge için en az $minScore puan (C sınıfı) gerekir.",
+                          "The certificate requires at least $minScore points (class C).",
+                        ),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.blueGrey),
+                ),
+                const SizedBox(height: 12),
+              ],
+
               Text(
-                guncelSkor == null
-                    ? "Skor henüz hesaplanmadı. Dashboard'da gemi bilgilerini, yakıtı ve mesafeyi girin."
-                    : "Belge için en az $minScore puan (C sınıfı) gerekir.",
+                context.tr(
+                  "WavesGoals prototipinin skor belgesidir, resmi bir uyum belgesi değildir.",
+                  "Issued by the WavesGoals prototype; not an official compliance document.",
+                ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.blueGrey),
+                style: TextStyle(fontSize: 12, color: Colors.blueGrey),
               ),
               const SizedBox(height: 12),
+
+              // --- PDF İNDİR BUTONU ---
+              Container(
+                width: double.infinity,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: _eligible ? const Color(0xFF0D1B2A) : Colors.grey,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: ElevatedButton.icon(
+                  onPressed: _eligible
+                      ? () => _generateAndDownloadPdf(context)
+                      : null,
+                  icon: const Icon(Icons.picture_as_pdf, color: Colors.white),
+                  label: Text(
+                    context.tr("PDF BELGESİNİ İNDİR", "DOWNLOAD PDF"),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                ),
+              ),
             ],
-
-            const Text(
-              "WavesGoals prototipinin skor belgesidir, resmi bir uyum belgesi değildir.",
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.blueGrey),
-            ),
-            const SizedBox(height: 12),
-
-            // --- PDF İNDİR BUTONU ---
-            Container(
-              width: double.infinity,
-              height: 60,
-              decoration: BoxDecoration(
-                color: _eligible ? const Color(0xFF0D1B2A) : Colors.grey,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: ElevatedButton.icon(
-                onPressed: _eligible
-                    ? () => _generateAndDownloadPdf(context)
-                    : null,
-                icon: const Icon(Icons.picture_as_pdf, color: Colors.white),
-                label: const Text(
-                  "PDF BELGESİNİ İNDİR",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -195,7 +223,7 @@ class CertificateScreen extends StatelessWidget {
   // Bilgi Satırı Yardımcı Widget
   Widget _buildInfoRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [

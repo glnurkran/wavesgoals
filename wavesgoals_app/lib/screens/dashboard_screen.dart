@@ -5,10 +5,13 @@ import 'port_incentives_screen.dart';
 import 'insurance_risk_screen.dart';
 import 'profile_screen.dart';
 import 'ship_details_screen.dart';
+import '../l10n/app_language.dart';
 import '../models/user_session.dart';
 import '../services/emissions.dart';
 import '../utils/format.dart';
-import '../utils/validators.dart';
+import '../widgets/content_width.dart';
+import '../widgets/language_button.dart';
+import '../widgets/number_controller.dart';
 
 class DashboardScreen extends StatefulWidget {
   final String imoNumber;
@@ -19,8 +22,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final _fuelController = TextEditingController();
-  final _distanceController = TextEditingController();
+  final _fuelController = NumberController();
+  final _distanceController = NumberController();
 
   @override
   void dispose() {
@@ -35,34 +38,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (mounted) setState(() {});
   }
 
-  String? _inputError(TextEditingController controller) =>
-      controller.text.trim().isEmpty ||
-          parsePositiveNumber(controller.text) != null
+  String? _inputError(NumberController controller) =>
+      controller.text.trim().isEmpty || controller.number != null
       ? null
-      : "0'dan büyük bir sayı girin";
+      : context.tr(
+          "0'dan büyük bir sayı girin",
+          "Enter a number greater than 0",
+        );
 
   /// Skor yoksa kullanıcıya nedenini söyler.
   String _missingScoreReason(ShipType? type, double? fuel, double? distance) {
-    if (type == null) return "Skor için gemi bilgilerini girin";
-    if (type == ShipType.other) return "Bu gemi türü için CII hesaplanamıyor";
-    if (!type.hasCii) return "CII bu gemi türüne uygulanmaz";
-    if (UserSession().capacity == null) {
-      return "Skor için gemi bilgilerini girin";
+    if (type == null) {
+      return context.tr(
+        "Skor için gemi bilgilerini girin",
+        "Enter ship details to get a score",
+      );
     }
-    if (fuel == null) return "Skor için yakıt tüketimini girin";
-    if (distance == null) return "Skor için günlük mesafeyi girin";
-    return "CII 5.000 GT altındaki gemilere uygulanmaz";
+    if (type == ShipType.other) {
+      return context.tr(
+        "Bu gemi türü için CII hesaplanamıyor",
+        "CII cannot be calculated for this ship type",
+      );
+    }
+    if (!type.hasCii) {
+      return context.tr(
+        "CII bu gemi türüne uygulanmaz",
+        "CII does not apply to this ship type",
+      );
+    }
+    if (UserSession().capacity == null) {
+      return context.tr(
+        "Skor için gemi bilgilerini girin",
+        "Enter ship details to get a score",
+      );
+    }
+    if (fuel == null) {
+      return context.tr(
+        "Skor için yakıt tüketimini girin",
+        "Enter fuel consumption to get a score",
+      );
+    }
+    if (distance == null) {
+      return context.tr(
+        "Skor için günlük mesafeyi girin",
+        "Enter daily distance to get a score",
+      );
+    }
+    return context.tr(
+      "CII 5.000 GT altındaki gemilere uygulanmaz",
+      "CII does not apply to ships under 5,000 GT",
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final session = UserSession();
-    final shipName = session.shipName ?? "Gemi adı girilmedi";
-    final shipType = ShipType.byLabel(session.shipType);
-    final fuelType = FuelType.byName(session.fuelType);
+    final shipName =
+        session.shipName ??
+        context.tr("Gemi adı girilmedi", "Ship name not entered");
+    final shipType = session.shipType;
+    final fuelType = session.fuelType;
     final capacity = session.capacity;
-    final fuelTons = parsePositiveNumber(_fuelController.text);
-    final distanceNm = parsePositiveNumber(_distanceController.text);
+    final fuelTons = _fuelController.number;
+    final distanceNm = _distanceController.number;
     final year = DateTime.now().year;
 
     final co2 = fuelType == null || fuelTons == null
@@ -96,12 +134,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
         ),
-        title: const Text(
-          'WavesGoals Dashboard',
+        title: Text(
+          context.tr('Ana Ekran', 'Dashboard'),
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: const Color(0xFF0D1B2A),
         centerTitle: true,
+        actions: const [LanguageButton(color: Colors.white)],
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Container(
@@ -114,142 +153,181 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _VisualScoreCard(
-                cii: cii,
-                missingReason: _missingScoreReason(
-                  shipType,
-                  fuelTons,
-                  distanceNm,
-                ),
-                imoNumber: widget.imoNumber,
-                shipName: shipName,
-              ),
-              const SizedBox(height: 20),
-
-              if (shipType == null || fuelType == null) ...[
-                FilledButton.icon(
-                  onPressed: () => _open(const ShipDetailsScreen()),
-                  icon: const Icon(Icons.directions_boat),
-                  label: const Text("Gemi Bilgilerini Gir"),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF023E8A),
-                    minimumSize: const Size(double.infinity, 50),
+          child: ContentWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _VisualScoreCard(
+                  cii: cii,
+                  missingReason: _missingScoreReason(
+                    shipType,
+                    fuelTons,
+                    distanceNm,
                   ),
+                  imoNumber: widget.imoNumber,
+                  shipName: shipName,
                 ),
                 const SizedBox(height: 20),
-              ],
 
-              _buildNumberField(
-                "Günlük Yakıt Tüketimi (Ton)",
-                Icons.gas_meter,
-                _fuelController,
-              ),
-              const SizedBox(height: 12),
-              _buildNumberField(
-                "Günlük Mesafe (Deniz Mili)",
-                Icons.explore,
-                _distanceController,
-              ),
-
-              const SizedBox(height: 20),
-
-              Row(
-                children: [
-                  _StatCard(
-                    title: "Günlük CO₂ Emisyonu",
-                    value: co2 == null
-                        ? "-"
-                        : "${formatNumber(co2, decimals: 1)} ton",
-                    icon: Icons.cloud_outlined,
-                    color: Colors.blueGrey,
+                if (shipType == null || fuelType == null) ...[
+                  FilledButton.icon(
+                    onPressed: () => _open(const ShipDetailsScreen()),
+                    icon: const Icon(Icons.directions_boat),
+                    label: Text(
+                      context.tr("Gemi Bilgilerini Gir", "Enter Ship Details"),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF023E8A),
+                      minimumSize: const Size(double.infinity, 50),
+                    ),
                   ),
-                  const SizedBox(width: 16),
-                  _StatCard(
-                    title: "Günlük EU ETS Maliyeti",
-                    value: shipType != null && !shipType.hasEts
-                        ? "Kapsam dışı"
-                        : co2 == null
-                        ? "-"
-                        : "${formatNumber(etsCost(co2, VoyageScope.insideEu, year))} €",
-                    icon: Icons.euro,
-                    color: Colors.blue,
-                  ),
+                  const SizedBox(height: 20),
                 ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "EU ETS maliyeti AB limanları arası sefer ve ton başına "
-                "${formatNumber(assumedCarbonPrice)} € karbon fiyatı varsayımıyla "
-                "hesaplanır.",
-                style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
-              ),
 
-              if (cii != null)
-                _CiiCard(cii: cii, unit: shipType!.capacityUnit!, year: year),
-              const SizedBox(height: 25),
-
-              _EfficiencyRecommendations(grade: cii?.grade),
-              const SizedBox(height: 25),
-
-              const Text(
-                " Operasyonel Araçlar",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0D1B2A),
+                _buildNumberField(
+                  context.tr(
+                    "Günlük Yakıt Tüketimi (Ton)",
+                    "Daily Fuel Consumption (t)",
+                  ),
+                  Icons.gas_meter,
+                  _fuelController,
                 ),
-              ),
-              const SizedBox(height: 10),
-
-              _buildMenuButton(
-                context,
-                "Analitik & Optimizasyon",
-                "Sefer, hız ve yakıt karşılaştırması",
-                Icons.compare_arrows,
-                CalculatorScreen(fuelTons: fuelTons, distanceNm: distanceNm),
-                Colors.blueGrey,
-              ),
-              _buildMenuButton(
-                context,
-                "Liman Teşvikleri",
-                "Green Priority & İndirimler",
-                Icons.map,
-                PortIncentivesScreen(score: cii?.score),
-                Colors.orange,
-              ),
-              _buildMenuButton(
-                context,
-                "P&I Güvenlik Değerlendirmesi",
-                "Güvenlik öz değerlendirmesi ve PDF",
-                Icons.admin_panel_settings,
-                const InsuranceRiskScreen(),
-                const Color(0xFF023E8A),
-              ),
-
-              // DÜZELTİLEN SERTİFİKA BUTONU (CONST KALDIRILDI)
-              _buildMenuButton(
-                context,
-                "MIS Dijital Sertifika",
-                "Skor Belgesi (PDF)",
-                Icons.verified_user,
-                CertificateScreen(
-                  guncelSkor: cii?.score,
-                  gemiAdi: shipName,
-                  imoNumber: widget.imoNumber,
-                  yakitTipi: session.fuelType ?? "Belirtilmedi",
+                const SizedBox(height: 12),
+                _buildNumberField(
+                  context.tr(
+                    "Günlük Mesafe (Deniz Mili)",
+                    "Daily Distance (nm)",
+                  ),
+                  Icons.explore,
+                  _distanceController,
                 ),
-                const Color(0xFF2ECC71),
-              ),
 
-              _MarineLifeAwareness(score: cii?.score),
-              const _RegulationSummary(),
-              const SizedBox(height: 30),
-              const _FooterLegalSection(),
-              const SizedBox(height: 20),
-            ],
+                const SizedBox(height: 20),
+
+                Row(
+                  children: [
+                    _StatCard(
+                      title: context.tr(
+                        "Günlük CO₂ Emisyonu",
+                        "Daily CO₂ Emissions",
+                      ),
+                      value: co2 == null
+                          ? "-"
+                          : context.tr(
+                              "${formatNumber(co2, decimals: 1)} ton",
+                              "${formatNumber(co2, decimals: 1)} t",
+                            ),
+                      icon: Icons.cloud_outlined,
+                      color: Colors.blueGrey,
+                    ),
+                    const SizedBox(width: 16),
+                    _StatCard(
+                      title: context.tr(
+                        "Günlük EU ETS Maliyeti",
+                        "Daily EU ETS Cost",
+                      ),
+                      value: shipType != null && !shipType.hasEts
+                          ? context.tr("Kapsam dışı", "Out of scope")
+                          : co2 == null
+                          ? "-"
+                          : "${formatNumber(etsCost(co2, VoyageScope.insideEu, year))} €",
+                      icon: Icons.euro,
+                      color: Colors.blue,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  context.tr(
+                    "EU ETS maliyeti AB limanları arası sefer ve ton başına "
+                        "${formatNumber(assumedCarbonPrice)} € karbon fiyatı varsayımıyla "
+                        "hesaplanır.",
+                    "EU ETS cost assumes a voyage between EU ports and a carbon price of €${formatNumber(assumedCarbonPrice)} per tonne.",
+                  ),
+                  style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
+                ),
+
+                if (cii != null)
+                  _CiiCard(cii: cii, unit: shipType!.capacityUnit!, year: year),
+                const SizedBox(height: 25),
+
+                _EfficiencyRecommendations(grade: cii?.grade),
+                const SizedBox(height: 25),
+
+                Text(
+                  context.tr("Araçlar", "Tools"),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0D1B2A),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                _buildMenuButton(
+                  context,
+                  context.tr("Sefer Analizi", "Voyage Analysis"),
+                  context.tr(
+                    "Sefer, hız ve yakıt karşılaştırması",
+                    "Compare voyages, speeds and fuels",
+                  ),
+                  Icons.compare_arrows,
+                  CalculatorScreen(fuelTons: fuelTons, distanceNm: distanceNm),
+                  Colors.blueGrey,
+                ),
+                _buildMenuButton(
+                  context,
+                  context.tr("Liman Teşvikleri", "Port Incentives"),
+                  context.tr(
+                    "Öncelik ve indirim koşulları",
+                    "Priority and discount terms",
+                  ),
+                  Icons.map,
+                  PortIncentivesScreen(score: cii?.score),
+                  Colors.orange,
+                ),
+                _buildMenuButton(
+                  context,
+                  context.tr(
+                    "P&I Güvenlik Değerlendirmesi",
+                    "P&I Safety Assessment",
+                  ),
+                  context.tr(
+                    "Öz değerlendirme listesi ve PDF",
+                    "Self-assessment checklist and PDF",
+                  ),
+                  Icons.admin_panel_settings,
+                  const InsuranceRiskScreen(),
+                  const Color(0xFF023E8A),
+                ),
+
+                // DÜZELTİLEN SERTİFİKA BUTONU (CONST KALDIRILDI)
+                _buildMenuButton(
+                  context,
+                  context.tr("Skor Belgesi", "Score Certificate"),
+                  context.tr(
+                    "C sınıfı ve üzeri için PDF",
+                    "PDF for class C and above",
+                  ),
+                  Icons.verified_user,
+                  CertificateScreen(
+                    guncelSkor: cii?.score,
+                    gemiAdi: shipName,
+                    imoNumber: widget.imoNumber,
+                    yakitTipi:
+                        fuelType?.name ??
+                        context.tr("Belirtilmedi", "Not specified"),
+                  ),
+                  const Color(0xFF2ECC71),
+                ),
+
+                _MarineLifeAwareness(score: cii?.score),
+                const _RegulationSummary(),
+                const SizedBox(height: 30),
+                const _FooterLegalSection(),
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
       ),
@@ -259,7 +337,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildNumberField(
     String label,
     IconData icon,
-    TextEditingController controller,
+    NumberController controller,
   ) {
     return TextField(
       controller: controller,
@@ -366,21 +444,39 @@ class _EfficiencyRecommendations extends StatelessWidget {
       recommendations = [
         {
           "icon": Icons.cleaning_services,
-          "text": "Gövde temizliği planlayın (Hull Cleaning).",
+          "text": context.tr(
+            "Gövde temizliği planlayın.",
+            "Schedule a hull cleaning.",
+          ),
         },
         {
           "icon": Icons.speed,
-          "text": "Ortalama hızı %10 azaltın (Slow Steaming).",
+          "text": context.tr(
+            "Ortalama hızı %10 azaltın.",
+            "Reduce average speed by 10%.",
+          ),
         },
-        {"icon": Icons.build, "text": "Pervane parlatma işlemi uygulayın."},
+        {
+          "icon": Icons.build,
+          "text": context.tr("Pervaneyi parlatın.", "Polish the propeller."),
+        },
       ];
     } else if (grade == CiiGrade.c) {
       recommendations = [
         {
           "icon": Icons.thermostat,
-          "text": "Atık ısı geri kazanım sistemini kontrol edin.",
+          "text": context.tr(
+            "Atık ısı geri kazanım sistemini kontrol edin.",
+            "Check the waste heat recovery system.",
+          ),
         },
-        {"icon": Icons.schedule, "text": "Rota optimizasyonu kullanın."},
+        {
+          "icon": Icons.schedule,
+          "text": context.tr(
+            "Rotayı hava durumuna göre planlayın.",
+            "Use weather-optimised routing.",
+          ),
+        },
       ];
     } else {
       return Container(
@@ -390,13 +486,16 @@ class _EfficiencyRecommendations extends StatelessWidget {
           borderRadius: BorderRadius.circular(15),
           border: Border.all(color: Colors.green.withOpacity(0.3)),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.check_circle, color: Colors.green),
             SizedBox(width: 10),
             Expanded(
               child: Text(
-                "Gemi, istenen karbon yoğunluğundan daha iyi durumda.",
+                context.tr(
+                  "Gemi, istenen karbon yoğunluğundan daha iyi durumda.",
+                  "The ship performs better than the required carbon intensity.",
+                ),
                 style: TextStyle(color: Colors.green),
               ),
             ),
@@ -422,8 +521,8 @@ class _EfficiencyRecommendations extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            "Verimlilik Önerileri",
+          Text(
+            context.tr("Verimlilik Önerileri", "Efficiency Tips"),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 16,
@@ -504,8 +603,8 @@ class _VisualScoreCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            "WavesGoals Score™",
+          Text(
+            context.tr("WavesGoals Skoru", "WavesGoals Score™"),
             style: TextStyle(color: Colors.white70),
           ),
           const SizedBox(height: 5),
@@ -537,7 +636,10 @@ class _VisualScoreCard extends StatelessWidget {
           Text(
             cii == null
                 ? missingReason
-                : "Durum: ${cii!.grade.description} (Sınıf ${cii!.grade.label})",
+                : context.tr(
+                    "Durum: ${cii!.grade.description} (Sınıf ${cii!.grade.label})",
+                    "Status: ${cii!.grade.description} (Class ${cii!.grade.label})",
+                  ),
             style: const TextStyle(color: Colors.white, fontSize: 14),
           ),
         ],
@@ -608,7 +710,10 @@ class _CiiCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Karbon Yoğunluğu (CII $year)",
+            context.tr(
+              "Karbon Yoğunluğu (CII $year)",
+              "Carbon Intensity (CII $year)",
+            ),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
@@ -640,18 +745,33 @@ class _CiiCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text("Geminiz: ${formatNumber(cii.attained, decimals: 2)}"),
-          Text("Gereken: ${formatNumber(cii.required, decimals: 2)}"),
           Text(
-            "Gerekenden %${formatNumber(difference.abs(), decimals: 1)} "
-            "${difference > 0 ? 'yüksek' : 'düşük'}",
+            context.tr(
+              "Geminiz: ${formatNumber(cii.attained, decimals: 2)}",
+              "Your ship: ${formatNumber(cii.attained, decimals: 2)}",
+            ),
+          ),
+          Text(
+            context.tr(
+              "Gereken: ${formatNumber(cii.required, decimals: 2)}",
+              "Required: ${formatNumber(cii.required, decimals: 2)}",
+            ),
+          ),
+          Text(
+            context.tr(
+              "Gerekenden ${formatPercent(difference.abs(), decimals: 1)} ${difference > 0 ? 'yüksek' : 'düşük'}",
+              "${formatPercent(difference.abs(), decimals: 1)} ${difference > 0 ? 'above' : 'below'} required",
+            ),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
-            "Birim: g CO₂ / ($unit · deniz mili). Resmi sınıf bir yılın toplam "
-            "verisiyle ve yalnızca 5.000 GT ve üzeri gemilere verilir; bu sonuç "
-            "günlük veriden tahmindir.",
+            context.tr(
+              "Birim: g CO₂ / ($unit · deniz mili). Resmi sınıf bir yılın toplam "
+                  "verisiyle ve yalnızca 5.000 GT ve üzeri gemilere verilir; bu sonuç "
+                  "günlük veriden tahmindir.",
+              "Unit: g CO₂ / ($unit · nm). The official rating uses a full year of data and only covers ships of 5,000 GT and above; this is an estimate from daily data.",
+            ),
             style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
           ),
         ],
@@ -681,19 +801,24 @@ class _MarineLifeAwareness extends StatelessWidget {
             children: [
               const Icon(Icons.waves, color: Color(0xFF0277BD), size: 28),
               const SizedBox(width: 12),
-              const Text(
-                "Ocean Health & Biodiversity",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF01579B),
+              Expanded(
+                child: Text(
+                  context.tr("Deniz Sağlığı", "Ocean Health"),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF01579B),
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            "Daha az yakıt yakmak, denizlerin ısınmasına ve asitlenmesine yol açan CO₂ emisyonunu azaltır.",
+            context.tr(
+              "Daha az yakıt yakmak, denizlerin ısınmasına ve asitlenmesine yol açan CO₂ emisyonunu azaltır.",
+              "Burning less fuel cuts the CO₂ emissions that warm and acidify the oceans.",
+            ),
             style: const TextStyle(color: Color(0xFF455A64), fontSize: 13),
           ),
           if (score != null) ...[
@@ -711,7 +836,7 @@ class _MarineLifeAwareness extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              "Skorunuz: $score / 100",
+              context.tr("Skorunuz: $score / 100", "Your score: $score / 100"),
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -744,11 +869,13 @@ class _FooterLegalSection extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -782,14 +909,28 @@ class _FooterLegalSection extends StatelessWidget {
     return Column(
       children: [
         InkWell(
-          onTap: () => _showLegals(context, "Verileriniz Nerede?", """
+          onTap: () => _showLegals(
+            context,
+            context.tr("Verileriniz Nerede?", "Where Is Your Data?"),
+            context.tr(
+              """
 Bu sürüm bir prototiptir ve sunucusu yoktur.
 
 - Girdiğiniz bilgiler yalnızca uygulama açıkken cihazınızın belleğinde tutulur. Çıkış yaptığınızda veya uygulamayı kapattığınızda silinir.
 - Uygulama bu bilgileri hiçbir yere göndermez. Oluşturduğunuz PDF'leri paylaşmak sizin seçiminizdir.
 - Şifreniz doğrulanmaz ve saklanmaz.
 - Uygulama ek bir şifreleme yapmaz ve bir güvenlik denetiminden geçmemiştir.
-          """),
+          """,
+              """
+This is a prototype and has no server.
+
+- The information you enter is kept only in your device's memory while the app is open. It is deleted when you log out or close the app.
+- The app does not send this information anywhere. Sharing the PDFs you create is your choice.
+- Your password is not checked or stored.
+- The app adds no encryption of its own and has not had a security audit.
+          """,
+            ),
+          ),
           borderRadius: BorderRadius.circular(10),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -813,9 +954,12 @@ Bu sürüm bir prototiptir ve sunucusu yoktur.
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    "Verileriniz yalnızca bu cihazda",
+                    context.tr(
+                      "Verileriniz yalnızca bu cihazda",
+                      "Your data stays on this device",
+                    ),
                     style: TextStyle(
                       color: Colors.blueGrey,
                       fontWeight: FontWeight.bold,
@@ -839,34 +983,76 @@ Bu sürüm bir prototiptir ve sunucusu yoktur.
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _buildLink(context, "KVKK", """
+            _buildLink(
+              context,
+              context.tr("KVKK", "Data Notice"),
+              context.tr(
+                """
 KVKK BİLGİLENDİRMESİ
 
 Kayıt formu IMO numarası, gemi bilgileri, e-posta ve şifre ister. Bu bilgiler cihazın belleğinde işlenir; şifre saklanmaz, hiçbiri bir sunucuya aktarılmaz ve oturum kapanınca silinir.
 
 Bu metin hukuki bir aydınlatma metni değildir. Uygulama gerçek kullanıcı verisi saklamaya başlamadan önce 6698 sayılı Kanun'a uygun bir metin hazırlanmalıdır.
-            """),
+            """,
+                """
+DATA PROTECTION NOTICE
+
+The sign-up form asks for an IMO number, ship details, an email address and a password. These are processed in the device's memory; the password is not stored, nothing is sent to a server, and everything is deleted when the session ends.
+
+This is not a legal privacy notice. Before the app starts storing real user data, a notice that complies with Turkish Law No. 6698 (KVKK) must be prepared.
+            """,
+              ),
+            ),
             _buildTextDivider(),
-            _buildLink(context, "Gizlilik", """
+            _buildLink(
+              context,
+              context.tr("Gizlilik", "Privacy"),
+              context.tr(
+                """
 GİZLİLİK
 
 - Uygulama konumunuzu kullanmaz.
 - Yakıt ve mesafe verileriniz saklanmaz, istatistik için toplanmaz.
 - Reklam veya izleme aracı yoktur.
-            """),
+            """,
+                """
+PRIVACY
+
+- The app does not use your location.
+- Your fuel and distance data is not stored or collected for statistics.
+- There are no ads or trackers.
+            """,
+              ),
+            ),
             _buildTextDivider(),
-            _buildLink(context, "Kullanım Şartları", """
+            _buildLink(
+              context,
+              context.tr("Kullanım Şartları", "Terms of Use"),
+              context.tr(
+                """
 KULLANIM ŞARTLARI
 
 1. Bu uygulama bilgilendirme amaçlı bir prototiptir.
 2. Emisyon, skor ve maliyet değerleri tahmindir; resmi raporlama, sigorta veya ticari kararlar için tek başına kullanılmamalıdır.
 3. Liman teşvikleri örnek veridir.
-            """),
+            """,
+                """
+TERMS OF USE
+
+1. This app is a prototype for information purposes.
+2. Emission, score and cost values are estimates; they should not be the sole basis for official reporting, insurance or commercial decisions.
+3. Port incentives are sample data.
+            """,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 10),
-        const Text(
-          "v1.0.0 (prototip) - WavesGoals",
+        Text(
+          context.tr(
+            "v1.0.0 (prototip) - WavesGoals",
+            "v1.0.0 (prototype) - WavesGoals",
+          ),
           style: TextStyle(color: Colors.grey, fontSize: 10),
         ),
       ],
@@ -901,8 +1087,8 @@ class _RegulationSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 25),
-        const Text(
-          "Regülasyon Özeti",
+        Text(
+          context.tr("Regülasyon Özeti", "Regulation Summary"),
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -913,17 +1099,26 @@ class _RegulationSummary extends StatelessWidget {
         _buildNewsItem(
           Icons.euro,
           "EU ETS",
-          "Denizcilik 2024'ten beri AB emisyon ticaret sisteminde. 2026'dan itibaren kapsamdaki emisyonun tamamı için ödeme gerekiyor.",
+          context.tr(
+            "Denizcilik 2024'ten beri AB emisyon ticaret sisteminde. 2026'dan itibaren kapsamdaki emisyonun tamamı için ödeme gerekiyor.",
+            "Shipping has been in the EU emissions trading system since 2024. From 2026, all emissions in scope must be paid for.",
+          ),
         ),
         _buildNewsItem(
           Icons.speed,
           "CII",
-          "IMO'nun karbon yoğunluğu azaltım oranı 2027 için %13,625, 2030 için %21,5.",
+          context.tr(
+            "IMO'nun karbon yoğunluğu azaltım oranı 2027 için %13,625, 2030 için %21,5.",
+            "The IMO carbon intensity reduction factor is 13.625% for 2027 and 21.5% for 2030.",
+          ),
         ),
         _buildNewsItem(
           Icons.local_gas_station,
           "FuelEU Maritime",
-          "2025'ten beri AB limanlarına uğrayan 5.000 GT üzeri gemilerin yakıtına sera gazı yoğunluğu sınırı uygulanıyor.",
+          context.tr(
+            "2025'ten beri AB limanlarına uğrayan 5.000 GT üzeri gemilerin yakıtına sera gazı yoğunluğu sınırı uygulanıyor.",
+            "Since 2025, ships above 5,000 GT calling at EU ports face a limit on the greenhouse gas intensity of their fuel.",
+          ),
         ),
       ],
     );

@@ -55,6 +55,13 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 | MIS Sertifikası | `lib/screens/certificate_screen.dart` | Gemi bilgisi ve skorla PDF sertifika üretip paylaşır; en az 50 puan (C sınıfı) gerekir (`pdf` + `printing`). |
 | Profil | `lib/screens/profile_screen.dart` | Oturumdaki gemi bilgileri ve çıkış. |
 
+### Dil desteği
+
+Uygulama Türkçe açılır; giriş, kayıt, ana ekran ve profildeki **TR | EN** düğmesi bütün metinleri,
+sayı biçimini ve PDF'leri anında değiştirir. Metinler yan yana yazılır:
+`context.tr('Kaydet', 'Save')` (`lib/l10n/app_language.dart`). `test/layout_test.dart` her ekranı iki
+dilde ve farklı ekran boyutlarında açar; taşma veya çevrilmemiş metin varsa test düşer.
+
 ### Hesaplama yöntemi (`lib/services/emissions.dart`)
 
 Dashboard ve Stratejik Analiz aynı fonksiyonları kullanır.
@@ -173,7 +180,7 @@ Her push ve pull request'te bu iki komut GitHub Actions ile otomatik çalışır
 - [ ] **AI-Route:** Hava ve deniz durumuna göre rota optimizasyonu
 - [ ] **IoT entegrasyonu:** Gemi sensörlerinden canlı telemetri
 - [ ] **Doğrulanabilir sertifika:** QR / imza ile doğrulanabilen PDF raporlar
-- [ ] Çoklu dil desteği (TR / EN)
+- [ ] Dil seçiminin kalıcı olması
 
 ---
 

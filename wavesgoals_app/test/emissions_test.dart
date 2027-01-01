@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wavesgoals/l10n/app_language.dart';
 import 'package:wavesgoals/services/emissions.dart';
 import 'package:wavesgoals/utils/format.dart';
 
-final hfo = FuelType.byName('HFO')!;
+const hfo = FuelType.hfo;
 
 /// Gerçekleşen/gereken oranı [ratio] olacak şekilde yakıt seçer.
 CiiResult ciiForRatio(ShipType type, double capacity, double ratio) {
@@ -100,13 +101,22 @@ void main() {
   });
 
   test('Yakıtlar eşit enerjide kıyaslanır', () {
-    final methanol = FuelType.byName('Metanol')!;
+    const methanol = FuelType.methanol;
     final tons = equivalentFuelTons(hfo, 100, methanol);
     expect(tons, closeTo(202.0, 0.1)); // iki kat yakıt
     expect(co2Tons(methanol, tons), closeTo(277.8, 0.1)); // HFO: 311,4
   });
 
+  test('İngilizce sayı biçimi', () {
+    appLanguage.value = AppLanguage.en;
+    addTearDown(() => appLanguage.value = AppLanguage.tr);
+    expect(formatNumber(12345.6, decimals: 1), '12,345.6');
+    expect(formatPercent(11.3, decimals: 1), '11.3%');
+    expect(formatInput(60.5), '60.5');
+  });
+
   test('Türkçe sayı biçimi', () {
+    expect(formatPercent(11.3, decimals: 1), '%11,3');
     expect(formatNumber(12345.6, decimals: 1), '12.345,6');
     expect(formatNumber(999), '999');
     expect(formatNumber(-1509.3), '-1.509');

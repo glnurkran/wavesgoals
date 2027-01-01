@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wavesgoals/l10n/app_language.dart';
+import 'package:wavesgoals/models/user_session.dart';
+import 'package:wavesgoals/screens/calculator_screen.dart';
+import 'package:wavesgoals/screens/certificate_screen.dart';
+import 'package:wavesgoals/screens/dashboard_screen.dart';
+import 'package:wavesgoals/screens/insurance_risk_screen.dart';
+import 'package:wavesgoals/screens/login_screen.dart';
+import 'package:wavesgoals/screens/onboarding_screen.dart';
+import 'package:wavesgoals/screens/port_incentives_screen.dart';
+import 'package:wavesgoals/screens/profile_screen.dart';
+import 'package:wavesgoals/screens/register_screen.dart';
+import 'package:wavesgoals/screens/ship_details_screen.dart';
+import 'package:wavesgoals/services/emissions.dart';
+import 'package:wavesgoals/widgets/language_button.dart';
+
+const _screens = <String, Widget>{
+  'Giriş': LoginScreen(),
+  'Kayıt': RegisterScreen(),
+  'Kişiselleştirme': OnboardingScreen(imoNumber: '9074729'),
+  'Ana ekran': DashboardScreen(imoNumber: '9074729'),
+  'Sefer analizi': CalculatorScreen(fuelTons: 2500, distanceNm: 12000),
+  'Limanlar': PortIncentivesScreen(score: 60),
+  'Güvenlik': InsuranceRiskScreen(),
+  'Belge': CertificateScreen(
+    guncelSkor: 41,
+    gemiAdi: 'Mavi Deniz',
+    imoNumber: '9074729',
+    yakitTipi: 'MGO / MDO',
+  ),
+  'Profil': ProfileScreen(),
+  'Gemi bilgileri': ShipDetailsScreen(),
+};
+
+/// Taşan her satır veya sütun Flutter'da hata üretir ve testi düşürür.
+void main() {
+  setUpAll(() async {
+    final roboto = FontLoader('Roboto')
+      ..addFont(rootBundle.load('assets/fonts/Roboto-Regular.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/Roboto-Bold.ttf'));
+    await roboto.load();
+  });
+
+  for (final language in AppLanguage.values) {
+    for (final (size, textScale) in const [
+      (Size(320, 568), 1.0),
+      (Size(360, 740), 1.5),
+      (Size(740, 360), 1.0),
+      (Size(1280, 800), 1.0),
+    ]) {
+      for (final MapEntry(key: name, value: screen) in _screens.entries) {
+        testWidgets(
+          '$name ${size.width.toInt()}x${size.height.toInt()} yazı x$textScale ${language.name}',
+          (tester) async {
+            tester.view.physicalSize = size;
+            tester.view.devicePixelRatio = 1;
+            tester.platformDispatcher.textScaleFactorTestValue = textScale;
+            addTearDown(tester.view.reset);
+            addTearDown(tester.platformDispatcher.clearAllTestValues);
+            appLanguage.value = language;
+            addTearDown(() => appLanguage.value = AppLanguage.tr);
+            UserSession()
+              ..clear()
+              ..imoNumber = '9074729'
+              ..shipName = 'Mavi Deniz'
+              ..shipType = ShipType.roRoPassenger
+              ..fuelType = FuelType.mgo
+              ..capacity = 160000;
+
+            await tester.pumpWidget(MaterialApp(home: screen));
+            if (screen is DashboardScreen) {
+              await tester.enterText(find.byType(TextField).at(0), '250,5');
+              await tester.enterText(find.byType(TextField).at(1), '320');
+            }
+            await tester.pumpAndSettle();
+            if (language == AppLanguage.en) _expectNoTurkish();
+          },
+        );
+      }
+    }
+  }
+
+  testWidgets('Yazılı sayı dil değişince değerini korur', (tester) async {
+    addTearDown(() => appLanguage.value = AppLanguage.tr);
+    UserSession()
+      ..clear()
+      ..shipType = ShipType.bulkCarrier
+      ..fuelType = FuelType.hfo
+      ..capacity = 60000;
+    await tester.pumpWidget(
+      LanguageScope(
+        child: const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).at(0), '1.000,5');
+    await tester.pump();
+    expect(find.text('3.115,6 ton'), findsOneWidget);
+
+    await tester.tap(find.byType(LanguageButton));
+    await tester.pumpAndSettle();
+    expect(find.text('1000.5'), findsOneWidget);
+    expect(find.text('3,115.6 t'), findsOneWidget);
+    expect(find.text('Enter daily distance to get a score'), findsOneWidget);
+
+    await tester.tap(find.byType(LanguageButton));
+    await tester.pumpAndSettle();
+    expect(find.text('1000,5'), findsOneWidget);
+    expect(find.text('3.115,6 ton'), findsOneWidget);
+  });
+}
+
+/// İngilizce ekranda Türkçe harf içeren metin kalmamalı (yer adları hariç).
+void _expectNoTurkish() {
+  final turkish = RegExp('[çğışöüÇĞİŞÖÜ]');
+  final texts = find
+      .byType(RichText)
+      .evaluate()
+      .map((element) => (element.widget as RichText).text.toPlainText())
+      .where((text) => turkish.hasMatch(text) && !text.contains('Ambarlı'));
+  expect(texts, isEmpty);
+}

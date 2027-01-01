@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_language.dart';
 import '../models/user_session.dart';
-import '../services/emissions.dart';
 import '../utils/format.dart';
 import 'login_screen.dart';
 import 'ship_details_screen.dart';
+import '../widgets/content_width.dart';
+import '../widgets/language_button.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -25,18 +27,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     // Session'dan verileri çek
     final session = UserSession();
-    final String imoNo = session.imoNumber ?? "Tanımsız";
-    final String shipName = session.shipName ?? "Gemi adı girilmedi";
-    final String shipType = session.shipType ?? "Belirtilmedi";
-    final String secilenSeviye = session.level ?? "Standart";
+    final String imoNo = session.imoNumber ?? context.tr("Tanımsız", "Not set");
+    final String shipName =
+        session.shipName ??
+        context.tr("Gemi adı girilmedi", "Ship name not entered");
+    final String shipType =
+        session.shipType?.label ?? context.tr("Belirtilmedi", "Not specified");
+    final String secilenSeviye =
+        session.level?.label ?? context.tr("Seçilmedi", "Not selected");
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text("Dijital Gemi Cüzdanı"),
+        title: Text(context.tr("Gemi Profili", "Ship Profile")),
         backgroundColor: const Color(0xFF1E293B),
         foregroundColor: Colors.white,
         elevation: 0,
+        actions: const [LanguageButton(color: Colors.white)],
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -68,7 +75,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   Text(
-                    "IMO ID: $imoNo", // GİRİŞTEKİ IMO NUMARASI BURADA GÖZÜKÜR
+                    "IMO: $imoNo", // GİRİŞTEKİ IMO NUMARASI BURADA GÖZÜKÜR
                     style: const TextStyle(color: Colors.white70, fontSize: 16),
                   ),
                 ],
@@ -78,68 +85,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 20),
 
             // ORTA KISIM: GEMİ VE OTURUM BİLGİLERİ
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                children: [
-                  _bilgiSatiri("Gemi Tipi", shipType, Icons.directions_boat),
-                  if (session.capacity != null)
+            ContentWidth(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  children: [
                     _bilgiSatiri(
-                      "Kapasite",
-                      "${formatNumber(session.capacity!)} ${ShipType.byLabel(shipType)?.capacityUnit ?? ''}",
-                      Icons.scale_outlined,
+                      context.tr("Gemi Türü", "Ship Type"),
+                      shipType,
+                      Icons.directions_boat,
                     ),
-                  _bilgiSatiri(
-                    "Yakıt Türü",
-                    session.fuelType ?? "Belirtilmedi",
-                    Icons.local_gas_station_outlined,
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _editShip,
-                      icon: const Icon(Icons.edit, size: 18),
-                      label: const Text("Gemi Bilgilerini Düzenle"),
+                    if (session.capacity != null)
+                      _bilgiSatiri(
+                        context.tr("Kapasite", "Capacity"),
+                        "${formatNumber(session.capacity!)} ${session.shipType?.capacityUnit ?? ''}",
+                        Icons.scale_outlined,
+                      ),
+                    _bilgiSatiri(
+                      context.tr("Yakıt Türü", "Fuel Type"),
+                      session.fuelType?.name ??
+                          context.tr("Belirtilmedi", "Not specified"),
+                      Icons.local_gas_station_outlined,
                     ),
-                  ),
-                  _bilgiSatiri(
-                    "Öğrenme Modu",
-                    secilenSeviye,
-                    Icons.school_outlined,
-                  ),
-                  _bilgiSatiri(
-                    "Verileriniz",
-                    "Uygulama kapanınca silinir",
-                    Icons.info_outline,
-                  ),
-                ],
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: _editShip,
+                        icon: const Icon(Icons.edit, size: 18),
+                        label: Text(
+                          context.tr(
+                            "Gemi Bilgilerini Düzenle",
+                            "Edit Ship Details",
+                          ),
+                        ),
+                      ),
+                    ),
+                    _bilgiSatiri(
+                      context.tr("Bilgi Düzeyi", "Detail Level"),
+                      secilenSeviye,
+                      Icons.school_outlined,
+                    ),
+                    _bilgiSatiri(
+                      context.tr("Verileriniz", "Your data"),
+                      context.tr(
+                        "Uygulama kapanınca silinir",
+                        "Deleted when the app closes",
+                      ),
+                      Icons.info_outline,
+                    ),
+                  ],
+                ),
               ),
             ),
 
             const SizedBox(height: 30),
 
             // ÇIKIŞ BUTONU
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 50),
-                  side: const BorderSide(color: Colors.redAccent),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+            ContentWidth(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 50),
+                    side: const BorderSide(color: Colors.redAccent),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
                   ),
-                ),
-                onPressed: () {
-                  // Session'ı temizle
-                  UserSession().clear();
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    (route) => false,
-                  );
-                },
-                child: const Text(
-                  "Oturumu Kapat",
-                  style: TextStyle(color: Colors.redAccent),
+                  onPressed: () {
+                    // Session'ı temizle
+                    UserSession().clear();
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false,
+                    );
+                  },
+                  child: Text(
+                    context.tr("Oturumu Kapat", "Log Out"),
+                    style: TextStyle(color: Colors.redAccent),
+                  ),
                 ),
               ),
             ),

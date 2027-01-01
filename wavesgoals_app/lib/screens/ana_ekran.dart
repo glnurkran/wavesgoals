@@ -289,7 +289,7 @@ class AnaEkran extends StatelessWidget {
                 guncelSkor: canliPuan,
                 gemiAdi: UserSession().shipName ?? "Gemi adı girilmedi",
                 imoNumber: UserSession().imoNumber ?? "-",
-                yakitTipi: UserSession().fuelType ?? "Belirtilmedi",
+                yakitTipi: UserSession().fuelType?.name ?? "Belirtilmedi",
               ),
             ),
           );

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
 import '../models/user_session.dart';
 import '../services/emissions.dart';
-import '../utils/format.dart';
 import '../utils/validators.dart';
+import 'number_controller.dart';
 
 /// Formlarda ortak kullanılan yuvarlak köşeli alan görünümü.
 InputDecoration roundedInputDecoration(String label, IconData icon) {
@@ -38,23 +39,16 @@ class ShipFields extends StatefulWidget {
 }
 
 class ShipFieldsState extends State<ShipFields> {
-  ShipType? _shipType = ShipType.byLabel(UserSession().shipType);
-  FuelType? _fuelType = FuelType.byName(UserSession().fuelType);
-  late final _capacityController = TextEditingController(
-    text: switch (UserSession().capacity) {
-      null => '',
-      final capacity => formatInput(capacity),
-    },
-  );
+  ShipType? _shipType = UserSession().shipType;
+  FuelType? _fuelType = UserSession().fuelType;
+  final _capacityController = NumberController(UserSession().capacity);
 
   void save() {
     final type = _shipType!;
     UserSession()
-      ..shipType = type.label
-      ..fuelType = _fuelType!.name
-      ..capacity = type.hasCii
-          ? parsePositiveNumber(_capacityController.text)
-          : null;
+      ..shipType = type
+      ..fuelType = _fuelType
+      ..capacity = type.hasCii ? _capacityController.number : null;
   }
 
   @override
@@ -72,7 +66,7 @@ class ShipFieldsState extends State<ShipFields> {
           isExpanded: true,
           initialValue: _shipType,
           decoration: roundedInputDecoration(
-            'Gemi Türü',
+            context.tr('Gemi Türü', 'Ship Type'),
             Icons.category_outlined,
           ),
           items: [
@@ -86,8 +80,9 @@ class ShipFieldsState extends State<ShipFields> {
             }
             _shipType = value;
           }),
-          validator: (value) =>
-              value == null ? 'Lütfen gemi türünü seçiniz' : null,
+          validator: (value) => value == null
+              ? context.tr('Lütfen gemi türünü seçiniz', 'Select a ship type')
+              : null,
         ),
         const SizedBox(height: 15),
         if (unit != null) ...[
@@ -95,11 +90,19 @@ class ShipFieldsState extends State<ShipFields> {
             controller: _capacityController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: roundedInputDecoration(
-              unit == 'GT' ? 'Gros Tonaj (GT)' : 'Taşıma Kapasitesi (DWT)',
+              unit == 'GT'
+                  ? context.tr('Gros Tonaj (GT)', 'Gross Tonnage (GT)')
+                  : context.tr(
+                      'Taşıma Kapasitesi (DWT)',
+                      'Deadweight Capacity (DWT)',
+                    ),
               Icons.scale_outlined,
             ),
             validator: (value) => parsePositiveNumber(value ?? '') == null
-                ? 'Örneğin 60.000 gibi bir sayı giriniz'
+                ? context.tr(
+                    'Örneğin 60.000 gibi bir sayı giriniz',
+                    'Enter a number such as 60,000',
+                  )
                 : null,
           ),
           const SizedBox(height: 15),
@@ -108,7 +111,7 @@ class ShipFieldsState extends State<ShipFields> {
           isExpanded: true,
           initialValue: _fuelType,
           decoration: roundedInputDecoration(
-            'Yakıt Türü',
+            context.tr('Yakıt Türü', 'Fuel Type'),
             Icons.local_gas_station_outlined,
           ),
           items: [
@@ -116,8 +119,9 @@ class ShipFieldsState extends State<ShipFields> {
               DropdownMenuItem(value: fuel, child: Text(fuel.name)),
           ],
           onChanged: (value) => setState(() => _fuelType = value),
-          validator: (value) =>
-              value == null ? 'Lütfen yakıt türünü seçiniz' : null,
+          validator: (value) => value == null
+              ? context.tr('Lütfen yakıt türünü seçiniz', 'Select a fuel type')
+              : null,
         ),
       ],
     );
