@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../l10n/app_language.dart';
+import 'emissions.dart';
 
 const _badgeSvg =
     '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">'
@@ -19,12 +20,10 @@ Future<pw.ThemeData> loadPdfTheme() async => pw.ThemeData.withFont(
   bold: pw.Font.ttf(await rootBundle.load('assets/fonts/Roboto-Bold.ttf')),
 );
 
-/// MIS sertifikasını PDF olarak üretir.
+/// Skor belgesini tek sayfalık PDF olarak üretir.
 Future<Uint8List> buildCertificatePdf({
-  required String shipName,
-  required String imoNumber,
-  required String fuelType,
-  required int score,
+  required List<(String, String)> rows,
+  required CiiResult cii,
 }) async {
   final pdf = pw.Document(theme: await loadPdfTheme());
 
@@ -42,45 +41,42 @@ Future<Uint8List> buildCertificatePdf({
         child: pw.Column(
           mainAxisAlignment: pw.MainAxisAlignment.center,
           children: [
-            pw.SvgImage(svg: _badgeSvg, width: 80, height: 80),
-            pw.SizedBox(height: 20),
+            pw.SvgImage(svg: _badgeSvg, width: 64, height: 64),
+            pw.SizedBox(height: 16),
             pw.Text(
               tr('WAVESGOALS SKOR BELGESİ', 'WAVESGOALS SCORE CERTIFICATE'),
               style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
             ),
-            pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(
-                horizontal: 40,
-                vertical: 20,
-              ),
-              child: pw.Divider(thickness: 1),
-            ),
-            _infoRow(tr('Gemi Adı:', 'Ship Name:'), shipName),
-            _infoRow('IMO No:', imoNumber),
-            _infoRow(tr('Yakıt Tipi:', 'Fuel Type:'), fuelType),
-            pw.SizedBox(height: 50),
+            pw.SizedBox(height: 24),
             pw.Text(
-              tr('GÜNCEL SKOR', 'CURRENT SCORE'),
-              style: const pw.TextStyle(color: PdfColors.grey, fontSize: 16),
-            ),
-            pw.SizedBox(height: 10),
-            pw.Text(
-              '$score / 100',
+              '${cii.score} / 100',
               style: pw.TextStyle(
-                fontSize: 60,
+                fontSize: 52,
                 fontWeight: pw.FontWeight.bold,
                 color: PdfColors.blue900,
               ),
             ),
-            pw.SizedBox(height: 30),
             pw.Text(
               tr(
-                'Bu belge WavesGoals prototipi tarafından üretilmiştir; resmi bir '
-                    'uyum belgesi değildir.',
-                'This document was produced by the WavesGoals prototype; it is not an official compliance document.',
+                'Sınıf ${cii.grade.label} - ${cii.grade.description}',
+                'Class ${cii.grade.label} - ${cii.grade.description}',
+              ),
+              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 20),
+            pw.Divider(color: PdfColors.grey400),
+            for (final (label, value) in rows) _infoRow(label, value),
+            pw.SizedBox(height: 24),
+            pw.Text(
+              tr(
+                "CII değerleri g CO2 / (kapasite x deniz mili) birimindedir ve IMO formülüyle "
+                    "hesaplanmıştır. Belge, kullanıcının girdiği bir günlük veriye dayanır; "
+                    "bağımsız olarak doğrulanmamıştır ve resmi bir uyum belgesi değildir. "
+                    "Resmi sınıf bir yılın toplam verisiyle verilir.",
+                'CII values are in g CO2 / (capacity x nautical mile), calculated with the IMO formula. This document is based on one day of data entered by the user; it has not been independently verified and is not an official compliance document. The official rating uses a full year of data.',
               ),
               textAlign: pw.TextAlign.center,
-              style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey),
+              style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
             ),
           ],
         ),
@@ -93,20 +89,20 @@ Future<Uint8List> buildCertificatePdf({
 
 pw.Widget _infoRow(String label, String value) {
   return pw.Padding(
-    padding: const pw.EdgeInsets.symmetric(horizontal: 30, vertical: 10),
+    padding: const pw.EdgeInsets.symmetric(horizontal: 20, vertical: 6),
     child: pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text(
           label,
-          style: const pw.TextStyle(color: PdfColors.grey, fontSize: 16),
+          style: const pw.TextStyle(color: PdfColors.grey700, fontSize: 13),
         ),
         pw.SizedBox(width: 20),
         pw.Expanded(
           child: pw.Text(
             value,
             textAlign: pw.TextAlign.right,
-            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 16),
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13),
           ),
         ),
       ],

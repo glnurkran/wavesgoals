@@ -9,6 +9,7 @@ import '../l10n/app_language.dart';
 /// - CII referans çizgileri: IMO MEPC.353(78), Tablo 1
 /// - A–E sınıf sınırları: IMO MEPC.354(78), Tablo 1
 /// - Yıllık azaltım oranları: IMO MEPC.338(76) ve MEPC.400(83)
+/// - EU ETS için CH₄, N₂O ve metan kaçağı: (AB) 2015/757 Ek I
 /// - Yakıt katsayıları: IMO MEPC.391(81) Ek 2; metanol için MEPC.308(73)
 
 class FuelType {
@@ -36,7 +37,7 @@ class FuelType {
   static const hfo = FuelType._('hfo', 'HFO', 'HFO', 3.114, 40.2);
   static const mgo = FuelType._('mgo', 'MGO / MDO', 'MGO / MDO', 3.206, 42.7);
 
-  /// Motordan kaçan yanmamış metan (methane slip) dahil değildir.
+  /// Motordan kaçan metan için bkz. [LngEngine].
   static const lng = FuelType._('lng', 'LNG', 'LNG', 2.750, 48.0);
   static const methanol = FuelType._(
     'methanol',
@@ -50,6 +51,23 @@ class FuelType {
 
   static FuelType? byId(String? id) =>
       values.where((fuel) => fuel.id == id).firstOrNull;
+}
+
+/// LNG motorlarından yanmadan kaçan metan; yakıt kütlesinin yüzdesi olarak
+/// (AB) 2015/757 Ek I'deki varsayılan değerler.
+enum LngEngine {
+  ottoMedium('Otto, orta devirli', 'Otto, medium speed', 3.1),
+  ottoSlow('Otto, düşük devirli', 'Otto, slow speed', 1.7),
+  dieselSlow('Dizel, düşük devirli', 'Diesel, slow speed', 0.2),
+  leanBurn('Yalnızca gaz (LBSI)', 'Gas only (LBSI)', 2.6);
+
+  final String _turkish;
+  final String _english;
+  final double slipPercent;
+
+  const LngEngine(this._turkish, this._english, this.slipPercent);
+
+  String get label => tr(_turkish, _english);
 }
 
 /// CII referans çizgisi (a · kapasite^-c) ve sınıf sınırları.
@@ -93,8 +111,12 @@ enum ShipType {
 
   bool get hasCii => capacityUnit != null;
 
-  /// Römorkör ve balıkçı gemileri EU ETS kapsamında değildir.
-  bool get hasEts => this != tug && this != fishing;
+  /// EU ETS 5.000 GT altını, römorkörleri ve balıkçı gemilerini kapsamaz.
+  /// DWT ile girilen gemilerin GT'si bilinmediği için kapsamda sayılırlar.
+  bool etsApplies(double? capacity) =>
+      this != tug &&
+      this != fishing &&
+      !(capacityUnit == 'GT' && capacity != null && capacity < 5000);
 
   CiiParameters? ciiParameters(double capacity) => switch (this) {
     bulkCarrier => const CiiParameters(4745, 0.622, [
@@ -171,6 +193,13 @@ class CiiResult {
   /// A/B, B/C, C/D ve D/E sınırları; gereken CII'nin katı olarak.
   final List<double> bounds;
 
+  /// Gerçek bir günde görülebilecek aralık. Dışındaysa yakıt, mesafe veya
+  /// kapasite yanlış yazılmıştır ya da gemi günün çoğunu limanda geçirmiştir.
+  bool get plausible {
+    final ratio = attained / required;
+    return ratio >= 0.2 && ratio <= 5;
+  }
+
   const CiiResult({
     required this.attained,
     required this.required,
@@ -182,6 +211,26 @@ class CiiResult {
 }
 
 double co2Tons(FuelType fuel, double fuelTons) => fuelTons * fuel.co2Factor;
+
+/// EU ETS'nin o yıl saydığı sera gazı (ton CO₂ eşdeğeri): 2026'dan önce
+/// yalnızca CO₂, sonra metan (CH₄) ve azot oksit (N₂O) da.
+double etsGhgTons(
+  FuelType fuel,
+  double fuelTons, {
+  required LngEngine engine,
+  required int year,
+}) {
+  if (year < 2026) return co2Tons(fuel, fuelTons);
+  // Küresel ısınma potansiyelleri: CH₄ 28, N₂O 265 ((AB) 2020/1044).
+  // Metanolün değerleri ölçülmediği için yönetmelik HFO'nunkini kullandırır.
+  final isLng = fuel == FuelType.lng;
+  final slip = isLng ? engine.slipPercent / 100 : 0.0;
+  final burned =
+      fuel.co2Factor +
+      28 * (isLng ? 0 : 0.00005) +
+      265 * (isLng ? 0.00011 : 0.00018);
+  return fuelTons * ((1 - slip) * burned + slip * 28);
+}
 
 /// CII uygulanmayan gemi tiplerinde ve 5.000 GT altında null döner.
 CiiResult? calculateCii({
@@ -251,8 +300,9 @@ double etsPhaseIn(int year) => switch (year) {
   _ => 1,
 };
 
-double etsCost(double co2, VoyageScope scope, int year) =>
-    co2 * scope.share * etsPhaseIn(year) * assumedCarbonPrice;
+/// [ghgTons]: [etsGhgTons] sonucu.
+double etsCost(double ghgTons, VoyageScope scope, int year) =>
+    ghgTons * scope.share * etsPhaseIn(year) * assumedCarbonPrice;
 
 /// Aynı mesafede yakıt tüketimi kabaca hızın karesiyle değişir.
 enum SpeedStrategy {

@@ -68,7 +68,6 @@ Future<Uint8List> buildRiskReportPdf({
   required DateTime date,
 }) async {
   final pdf = pw.Document(theme: await loadPdfTheme());
-  String two(int number) => number.toString().padLeft(2, '0');
 
   pdf.addPage(
     pw.MultiPage(
@@ -84,12 +83,7 @@ Future<Uint8List> buildRiskReportPdf({
         pw.SizedBox(height: 12),
         pw.Text(tr('Gemi: $shipName', 'Ship: $shipName')),
         pw.Text(tr('IMO No: $imoNumber', 'IMO No: $imoNumber')),
-        pw.Text(
-          tr(
-            'Tarih: ${two(date.day)}.${two(date.month)}.${date.year}',
-            'Date: ${date.year}-${two(date.month)}-${two(date.day)}',
-          ),
-        ),
+        pw.Text(tr('Tarih: ${formatDate(date)}', 'Date: ${formatDate(date)}')),
         pw.SizedBox(height: 12),
         pw.Text(
           tr(

@@ -43,7 +43,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final plannedTons = fuelTons == null
         ? null
         : fuelTons * _strategy.fuelFactor;
-    final cii =
+    final rawCii =
         !hasShip ||
             session.capacity == null ||
             plannedTons == null ||
@@ -57,6 +57,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             distanceNm: distance,
             year: DateTime.now().year,
           );
+    final cii = rawCii != null && rawCii.plausible ? rawCii : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -132,6 +133,13 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   Icons.ev_station,
                 ),
                 const SizedBox(height: 15),
+                if (rawCii != null && cii == null)
+                  _buildAlertPanel(
+                    context.tr(
+                      "Yakıt ve mesafe birbiriyle uyumlu görünmüyor, değerleri kontrol edin.",
+                      "Fuel and distance do not seem to match, check the values.",
+                    ),
+                  ),
                 if (cii != null && !cii.grade.compliant)
                   _buildAlertPanel(
                     context.tr(
@@ -194,6 +202,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     );
   }
 
+  /// EU ETS'nin saydığı sera gazı (ton CO₂ eşdeğeri).
+  double _ghg(FuelType fuel, double tons) => etsGhgTons(
+    fuel,
+    tons,
+    engine: UserSession().lngEngine,
+    year: DateTime.now().year,
+  );
+
   Widget _buildAnalysisPanel(
     ShipType shipType,
     FuelType fuel,
@@ -204,6 +220,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final co2 = co2Tons(fuel, tons);
     final savedCo2 = co2Tons(fuel, standardTons) - co2;
     final year = DateTime.now().year;
+    final etsApplies = shipType.etsApplies(UserSession().capacity);
+    double cost(double tons) => etsCost(_ghg(fuel, tons), _scope, year);
     final duration = (_strategy.durationFactor - 1) * 100;
 
     return _buildPanel(context.tr("SEFER SONUÇLARI", "VOYAGE RESULTS"), [
@@ -223,8 +241,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       ),
       _buildDataRow(
         context.tr("EU ETS maliyeti", "EU ETS cost"),
-        shipType.hasEts
-            ? "${formatNumber(etsCost(co2, _scope, year))} €"
+        etsApplies
+            ? "${formatNumber(cost(tons))} €"
             : context.tr("Kapsam dışı", "Out of scope"),
       ),
       _buildDataRow(
@@ -249,10 +267,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           decimals: 1,
         ),
         _buildChangeRow("CO₂", -savedCo2, context.tr("ton", "t"), decimals: 1),
-        if (shipType.hasEts)
+        if (etsApplies)
           _buildChangeRow(
             context.tr("EU ETS maliyeti", "EU ETS cost"),
-            -etsCost(savedCo2, _scope, year),
+            cost(tons) - cost(standardTons),
             "€",
           ),
         _buildDataRow(
@@ -265,7 +283,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   /// Seferin enerjisini her yakıtla elde etmenin miktarı ve emisyonu.
   Widget _buildFuelComparison(FuelType current, double tons) {
-    final currentCo2 = co2Tons(current, tons);
+    final currentGhg = _ghg(current, tons);
     return _buildPanel(
       context.tr(
         "AYNI ENERJİ İÇİN YAKIT KIYASI",
@@ -276,8 +294,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           Builder(
             builder: (context) {
               final needed = equivalentFuelTons(current, tons, fuel);
-              final co2 = co2Tons(fuel, needed);
-              final change = (co2 / currentCo2 - 1) * 100;
+              final ghg = _ghg(fuel, needed);
+              final change = (ghg / currentGhg - 1) * 100;
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
@@ -309,8 +327,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         Text(
                           [
                             context.tr(
-                              "${formatNumber(co2, decimals: 1)} ton CO₂",
-                              "${formatNumber(co2, decimals: 1)} t CO₂",
+                              "${formatNumber(ghg, decimals: 1)} ton CO₂e",
+                              "${formatNumber(ghg, decimals: 1)} t CO₂e",
                             ),
                             if (fuel != current)
                               "(${change < 0 ? '-' : '+'}${formatPercent(change.abs())})",
@@ -327,9 +345,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         const SizedBox(height: 8),
         Text(
           context.tr(
-            "Yalnızca gemide yanan yakıtın CO₂'si. Yakıtın üretimi ve LNG "
-                "motorlarından kaçan metan dahil değildir.",
-            "CO₂ from fuel burned on board only. Fuel production and methane slip from LNG engines are not included.",
+            "CO₂e: gemideki CO₂, metan ve azot oksit toplamı. LNG'de ${UserSession().lngEngine.label} motorun "
+                "${formatPercent(UserSession().lngEngine.slipPercent, decimals: 1)} metan kaçağı sayılır. Yakıtın üretimi dahil değildir.",
+            "CO₂e: CO₂, methane and nitrous oxide on board. For LNG, ${formatPercent(UserSession().lngEngine.slipPercent, decimals: 1)} methane slip is assumed (${UserSession().lngEngine.label} engine). Fuel production is not included.",
           ),
           style: TextStyle(fontSize: 12, color: mutedText),
         ),

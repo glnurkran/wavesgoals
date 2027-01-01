@@ -24,14 +24,9 @@ const _screens = <String, Widget>{
   'Kişiselleştirme': OnboardingScreen(imoNumber: '9074729'),
   'Ana ekran': DashboardScreen(imoNumber: '9074729'),
   'Sefer analizi': CalculatorScreen(fuelTons: 2500, distanceNm: 12000),
-  'Limanlar': PortIncentivesScreen(score: 60),
+  'Limanlar': PortIncentivesScreen(),
   'Güvenlik': InsuranceRiskScreen(),
-  'Belge': CertificateScreen(
-    guncelSkor: 41,
-    gemiAdi: 'Mavi Deniz',
-    imoNumber: '9074729',
-    yakitTipi: 'MGO / MDO',
-  ),
+  'Belge': CertificateScreen(),
   'Profil': ProfileScreen(),
   'Gemi bilgileri': ShipDetailsScreen(),
 };
@@ -72,6 +67,8 @@ void main() {
               ..shipType = ShipType.roRoPassenger
               ..fuelType = FuelType.mgo
               ..capacity = 160000
+              ..dailyFuelTons = 100
+              ..dailyDistanceNm = 400
               ..level = DetailLevel.detailed;
 
             await tester.pumpWidget(MaterialApp(theme: appTheme, home: screen));
@@ -99,20 +96,21 @@ void main() {
         child: const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
       ),
     );
-    await tester.enterText(find.byType(TextField).at(0), '1.000,5');
+    await tester.enterText(find.byType(TextField).at(0), '400,5');
+    await tester.enterText(find.byType(TextField).at(1), '1.000');
     await tester.pump();
-    expect(find.text('3.115,6 ton'), findsOneWidget);
+    expect(find.text('1.247,2 ton'), findsOneWidget);
 
     await tester.tap(find.byType(LanguageButton));
     await tester.pumpAndSettle();
-    expect(find.text('1000.5'), findsOneWidget);
-    expect(find.text('3,115.6 t'), findsOneWidget);
-    expect(find.text('Enter daily distance to get a score'), findsOneWidget);
+    expect(find.text('400.5'), findsOneWidget);
+    expect(find.text('1000'), findsOneWidget);
+    expect(find.text('1,247.2 t'), findsOneWidget);
 
     await tester.tap(find.byType(LanguageButton));
     await tester.pumpAndSettle();
-    expect(find.text('1000,5'), findsOneWidget);
-    expect(find.text('3.115,6 ton'), findsOneWidget);
+    expect(find.text('400,5'), findsOneWidget);
+    expect(find.text('1.247,2 ton'), findsOneWidget);
   });
 }
 

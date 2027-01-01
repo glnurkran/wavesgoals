@@ -51,8 +51,8 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 | Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt ve mesafeden CO₂ emisyonu, EU ETS maliyeti, CII sınıfı ve MIS skoru hesaplar; verimlilik önerileri, deniz yaşamı farkındalığı ve regülasyon özeti. |
 | Stratejik Analiz | `lib/screens/calculator_screen.dart` | Mesafe, yakıt, hız stratejisi ve sefer kapsamına göre emisyon, EU ETS maliyeti, CII sınıfı ve standart hıza göre fark; yakıt türlerinin eşit enerjide kıyası. |
 | P&I Güvenlik Değerlendirmesi | `lib/screens/insurance_risk_screen.dart` | Kullanıcının işaretlediği güvenlik maddelerinden tamamlanma oranı ve paylaşılabilir PDF raporu. |
-| Yeşil Liman Avantajları | `lib/screens/port_incentives_screen.dart` | MIS eşiğine göre liman indirimleri (Rotterdam, Singapur, Ambarlı). |
-| MIS Sertifikası | `lib/screens/certificate_screen.dart` | Gemi bilgisi ve skorla PDF sertifika üretip paylaşır; en az 50 puan (C sınıfı) gerekir (`pdf` + `printing`). |
+| Yeşil Liman Programları | `lib/screens/port_incentives_screen.dart` | Rotterdam (ESI) ve Singapur (Green Port Programme) indirimlerinin resmi koşulları ve bağlantıları; kayıtlı yakıta uyan Singapur satırı. |
+| Skor Belgesi | `lib/screens/certificate_screen.dart` | Sınıf, skor, tarih ve hesapta kullanılan verilerle PDF belge; en az C sınıfı gerekir (`pdf` + `printing`). |
 | Profil | `lib/screens/profile_screen.dart` | Oturumdaki gemi bilgileri ve çıkış. |
 
 ### Dil desteği
@@ -81,13 +81,15 @@ Dashboard ve Stratejik Analiz aynı fonksiyonları kullanır.
 
 MIS puan aralıkları WavesGoals'a özgüdür; A–E sınıfları IMO'nundur.
 
-- EU ETS maliyeti = CO₂ × sefer payı (AB içi %100, AB–AB dışı %50, AB dışı %0) × yıllık pay (2024 %40, 2025 %70, 2026'dan itibaren %100) × 85 €. **85 € bir varsayımdır**, güncel piyasa fiyatı değildir.
+- EU ETS maliyeti = sera gazı (CO₂e) × sefer payı (AB içi %100, AB–AB dışı %50, AB dışı %0) × yıllık pay (2024 %40, 2025 %70, 2026'dan itibaren %100) × 85 €. **85 € bir varsayımdır**, güncel piyasa fiyatı değildir. 5.000 GT altı kapsam dışıdır; DWT ile girilen gemilerin GT'si bilinmediği için kapsamda sayılırlar.
+- 2026'dan itibaren CO₂e, metan (×28) ve azot oksidi (×265) de içerir. Katsayılar ve LNG motor türüne göre metan kaçağı [(AB) 2015/757 Ek I](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02015R0757-20250101)'den alınır.
+- Gerçekleşen CII, gerekenin 0,2 katından az veya 5 katından fazlaysa veriler tutarsız sayılır ve skor verilmez. Günlük üst sınırlar 500 ton yakıt ve 1.000 deniz milidir.
 - Hız stratejisi: aynı mesafede tüketim hızın karesiyle değişir (%10 yavaş ≈ %19 az yakıt). Bu da genel bir yaklaşımdır.
 
 **Sınırlar:** Resmi CII bir yılın toplam verisiyle ve 5.000 GT üzeri gemilere verilir; uygulama günlük
 veriden tahmin yapar ve düzeltme faktörlerini uygulamaz. Römorkör, balıkçı ve "Diğer" gemilere skor
-verilmez. LNG'nin metan kaçağı, EU ETS'nin 2026'dan itibaren kapsadığı CH₄ ve N₂O ile yakıtların üretim
-emisyonu dahil değildir.
+verilmez. Skor yalnızca CO₂'ye bakar (IMO kuralı); metan ve azot oksit EU ETS maliyetinde ve yakıt
+kıyasında sayılır. Yakıtların üretim emisyonu dahil değildir.
 
 Kaynaklar: IMO [MEPC.353(78)](https://wwwcdn.imo.org/localresources/en/OurWork/Environment/Documents/Air%20pollution/MEPC.353\(78\).pdf),
 [MEPC.354(78)](https://wwwcdn.imo.org/localresources/en/OurWork/Environment/Documents/Air%20pollution/MEPC.354\(78\).pdf),
@@ -109,7 +111,7 @@ AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/t
 | Güvenlik raporu | ✅ PDF üretilir; uygulama raporu kimseye göndermez, yanıtlar kullanıcının beyanıdır |
 | Veri güvenliği | ⚠️ Veriler yalnızca cihazda; şifre özeti dışında ek şifreleme veya güvenlik denetimi yok |
 | Yapay zekâ | ❌ Yok; hesaplar sabit formüllerledir |
-| Liman teşvikleri | ⚠️ Örnek (statik) veri |
+| Liman programları | ✅ Resmi sayfalardan (1 Ocak 2027'de kontrol edildi); elle güncellenir |
 
 ---
 
@@ -118,7 +120,7 @@ AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/t
 - **Framework:** Flutter 3.38 / Dart 3.10 (Android, iOS, Web, Windows, macOS, Linux)
 - **Durum yönetimi:** `StatefulWidget` + tekil (singleton) `UserSession` modeli
 - **Kalıcı veri:** `AccountStore` (`shared_preferences`); hesap, gemi bilgileri, son girilen değerler, güvenlik listesi ve dil
-- **Paketler:** `pdf`, `printing` (belge ve rapor), `shared_preferences` (kalıcı veri), `crypto` (şifre özeti)
+- **Paketler:** `pdf`, `printing` (belge ve rapor), `url_launcher` (resmi sayfalar), `shared_preferences` (kalıcı veri), `crypto` (şifre özeti)
 - **Tasarım:** Material 3, deniz mavisi tonlarında özel tema (`lib/main.dart`)
 
 ```

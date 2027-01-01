@@ -44,6 +44,9 @@ class UserSession {
   String? shipName;
   ShipType? shipType;
   FuelType? fuelType;
+
+  /// Yalnızca LNG'de kullanılır. Bilinmiyorsa en yüksek metan kaçağı varsayılır.
+  LngEngine lngEngine = LngEngine.ottoMedium;
   double? capacity; // DWT, ro-ro ve yolcu gemilerinde GT
   DetailLevel? level;
 
@@ -54,12 +57,36 @@ class UserSession {
   /// Güvenlik listesinde işaretlenen maddeler (Türkçe metinleriyle).
   Set<String> completedChecks = {};
 
+  /// Son girilen günlük verinin CII sonucu, olağan dışı olsa bile.
+  CiiResult? rawDailyCii(int year) =>
+      shipType == null ||
+          capacity == null ||
+          fuelType == null ||
+          dailyFuelTons == null ||
+          dailyDistanceNm == null
+      ? null
+      : calculateCii(
+          shipType: shipType!,
+          capacity: capacity!,
+          fuel: fuelType!,
+          fuelTons: dailyFuelTons!,
+          distanceNm: dailyDistanceNm!,
+          year: year,
+        );
+
+  /// Skor olarak gösterilebilecek sonuç; veriler tutarsızsa null.
+  CiiResult? dailyCii(int year) {
+    final cii = rawDailyCii(year);
+    return cii != null && cii.plausible ? cii : null;
+  }
+
   Map<String, dynamic> toJson() => {
     'imoNumber': imoNumber,
     'email': email,
     'shipName': shipName,
     'shipType': shipType?.name,
     'fuelType': fuelType?.id,
+    'lngEngine': lngEngine.name,
     'capacity': capacity,
     'level': level?.name,
     'dailyFuelTons': dailyFuelTons,
@@ -73,6 +100,8 @@ class UserSession {
     shipName = json['shipName'] as String?;
     shipType = ShipType.values.asNameMap()[json['shipType']];
     fuelType = FuelType.byId(json['fuelType'] as String?);
+    lngEngine =
+        LngEngine.values.asNameMap()[json['lngEngine']] ?? LngEngine.ottoMedium;
     capacity = (json['capacity'] as num?)?.toDouble();
     level = DetailLevel.values.asNameMap()[json['level']];
     dailyFuelTons = (json['dailyFuelTons'] as num?)?.toDouble();

@@ -27,12 +27,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final _fuelController = NumberController(UserSession().dailyFuelTons);
   final _distanceController = NumberController(UserSession().dailyDistanceNm);
 
+  /// En büyük gemilerin bir günde yakabileceği yakıtın ve gidebileceği yolun
+  /// üzerindeki değerler yazım hatasıdır.
+  static const _maxDailyFuelTons = 500.0;
+  static const _maxDailyDistanceNm = 1000.0;
+
+  double? _valueOf(NumberController controller, double limit) {
+    final value = controller.number;
+    return value != null && value <= limit ? value : null;
+  }
+
   /// Girilen değerleri hesaba yazar; sonraki açılışta hazır gelirler.
   void _saveInputs() {
     setState(() {});
     UserSession()
-      ..dailyFuelTons = _fuelController.number
-      ..dailyDistanceNm = _distanceController.number;
+      ..dailyFuelTons = _valueOf(_fuelController, _maxDailyFuelTons)
+      ..dailyDistanceNm = _valueOf(_distanceController, _maxDailyDistanceNm);
     AccountStore.save();
   }
 
@@ -49,16 +59,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (mounted) setState(() {});
   }
 
-  String? _inputError(NumberController controller) =>
-      controller.text.trim().isEmpty || controller.number != null
-      ? null
-      : context.tr(
-          "0'dan büyük bir sayı girin",
-          "Enter a number greater than 0",
-        );
+  String? _inputError(NumberController controller, double limit) {
+    if (controller.text.trim().isEmpty) return null;
+    final value = controller.number;
+    if (value == null) {
+      return context.tr(
+        "0'dan büyük bir sayı girin",
+        "Enter a number greater than 0",
+      );
+    }
+    return value > limit
+        ? context.tr(
+            "Bir gün için en fazla ${formatNumber(limit)} olabilir",
+            "Can be at most ${formatNumber(limit)} per day",
+          )
+        : null;
+  }
 
   /// Skor yoksa kullanıcıya nedenini söyler.
-  String _missingScoreReason(ShipType? type, double? fuel, double? distance) {
+  String _missingScoreReason(
+    ShipType? type,
+    double? fuel,
+    double? distance,
+    CiiResult? raw,
+  ) {
     if (type == null) {
       return context.tr(
         "Skor için gemi bilgilerini girin",
@@ -95,6 +119,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         "Enter daily distance to get a score",
       );
     }
+    if (raw != null) {
+      return raw.attained < raw.required
+          ? context.tr(
+              "Yakıt bu mesafe için çok az görünüyor, değerleri kontrol edin",
+              "Fuel looks too low for this distance, check the values",
+            )
+          : context.tr(
+              "Yakıt bu mesafe için çok fazla görünüyor. Limanda geçen günler skor için uygun değildir",
+              "Fuel looks too high for this distance. Days in port are not suitable for a score",
+            );
+    }
     return context.tr(
       "CII 5.000 GT altındaki gemilere uygulanmaz",
       "CII does not apply to ships under 5,000 GT",
@@ -110,29 +145,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final shipType = session.shipType;
     final fuelType = session.fuelType;
     final capacity = session.capacity;
-    final fuelTons = _fuelController.number;
-    final distanceNm = _distanceController.number;
+    final fuelTons = session.dailyFuelTons;
+    final distanceNm = session.dailyDistanceNm;
     final year = DateTime.now().year;
     final level = session.level ?? DetailLevel.balanced;
 
     final co2 = fuelType == null || fuelTons == null
         ? null
         : co2Tons(fuelType, fuelTons);
-    final cii =
-        shipType == null ||
-            capacity == null ||
-            fuelType == null ||
-            fuelTons == null ||
-            distanceNm == null
+    final ghg = fuelType == null || fuelTons == null
         ? null
-        : calculateCii(
-            shipType: shipType,
-            capacity: capacity,
-            fuel: fuelType,
-            fuelTons: fuelTons,
-            distanceNm: distanceNm,
-            year: year,
-          );
+        : etsGhgTons(fuelType, fuelTons, engine: session.lngEngine, year: year);
+    final cii = session.dailyCii(year);
+    final etsApplies = shipType?.etsApplies(capacity) ?? true;
 
     return Scaffold(
       appBar: AppBar(
@@ -165,6 +190,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     shipType,
                     fuelTons,
                     distanceNm,
+                    session.rawDailyCii(year),
                   ),
                   imoNumber: widget.imoNumber,
                   shipName: shipName,
@@ -193,6 +219,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   Icons.gas_meter,
                   _fuelController,
+                  _maxDailyFuelTons,
                 ),
                 const SizedBox(height: 12),
                 _buildNumberField(
@@ -202,6 +229,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   Icons.explore,
                   _distanceController,
+                  _maxDailyDistanceNm,
                 ),
 
                 const SizedBox(height: 20),
@@ -228,11 +256,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         "Günlük EU ETS Maliyeti",
                         "Daily EU ETS Cost",
                       ),
-                      value: shipType != null && !shipType.hasEts
+                      value: !etsApplies
                           ? context.tr("Kapsam dışı", "Out of scope")
-                          : co2 == null
+                          : ghg == null
                           ? "-"
-                          : "${formatNumber(etsCost(co2, VoyageScope.insideEu, year))} €",
+                          : "${formatNumber(etsCost(ghg, VoyageScope.insideEu, year))} €",
                       icon: Icons.euro,
                       color: Colors.blue,
                     ),
@@ -242,9 +270,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Text(
                   context.tr(
                     "EU ETS maliyeti AB limanları arası sefer ve ton başına "
-                        "${formatNumber(assumedCarbonPrice)} € karbon fiyatı varsayımıyla "
-                        "hesaplanır.",
-                    "EU ETS cost assumes a voyage between EU ports and a carbon price of €${formatNumber(assumedCarbonPrice)} per tonne.",
+                        "${formatNumber(assumedCarbonPrice)} € karbon fiyatı varsayar; metan ve azot oksit dahildir. "
+                        "5.000 GT altındaki gemiler kapsam dışıdır.",
+                    "EU ETS cost assumes a voyage between EU ports and a carbon price of €${formatNumber(assumedCarbonPrice)} per tonne; methane and nitrous oxide are included. Ships under 5,000 GT are out of scope.",
                   ),
                   style: TextStyle(fontSize: 12, color: mutedText),
                 ),
@@ -269,6 +297,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     capacity: capacity,
                     shipType: shipType,
                     cii: cii,
+                    ghg: ghg!,
                     year: year,
                   ),
                 const SizedBox(height: 25),
@@ -299,13 +328,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 _buildMenuButton(
                   context,
-                  context.tr("Liman Teşvikleri", "Port Incentives"),
+                  context.tr("Yeşil Limanlar", "Green Ports"),
                   context.tr(
-                    "Öncelik ve indirim koşulları",
-                    "Priority and discount terms",
+                    "Rotterdam ve Singapur indirim koşulları",
+                    "Discount terms in Rotterdam and Singapore",
                   ),
                   Icons.map,
-                  PortIncentivesScreen(score: cii?.score),
+                  const PortIncentivesScreen(),
                   Colors.orange,
                 ),
                 _buildMenuButton(
@@ -323,7 +352,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const Color(0xFF023E8A),
                 ),
 
-                // DÜZELTİLEN SERTİFİKA BUTONU (CONST KALDIRILDI)
                 _buildMenuButton(
                   context,
                   context.tr("Skor Belgesi", "Score Certificate"),
@@ -332,14 +360,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     "PDF for class C and above",
                   ),
                   Icons.verified_user,
-                  CertificateScreen(
-                    guncelSkor: cii?.score,
-                    gemiAdi: shipName,
-                    imoNumber: widget.imoNumber,
-                    yakitTipi:
-                        fuelType?.name ??
-                        context.tr("Belirtilmedi", "Not specified"),
-                  ),
+                  const CertificateScreen(),
                   const Color(0xFF2ECC71),
                 ),
 
@@ -361,6 +382,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     String label,
     IconData icon,
     NumberController controller,
+    double limit,
   ) {
     return TextField(
       controller: controller,
@@ -372,7 +394,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       decoration: InputDecoration(
         labelText: label,
-        errorText: _inputError(controller),
+        errorText: _inputError(controller, limit),
         labelStyle: const TextStyle(
           color: Color(0xFF023E8A),
           fontWeight: FontWeight.bold,
@@ -802,6 +824,7 @@ class _CalculationSteps extends StatelessWidget {
   final double? capacity;
   final ShipType? shipType;
   final CiiResult? cii;
+  final double ghg;
   final int year;
 
   const _CalculationSteps({
@@ -811,6 +834,7 @@ class _CalculationSteps extends StatelessWidget {
     required this.capacity,
     required this.shipType,
     required this.cii,
+    required this.ghg,
     required this.year,
   });
 
@@ -840,11 +864,19 @@ class _CalculationSteps extends StatelessWidget {
             context.tr('CO₂ emisyonu', 'CO₂ emissions'),
             '${number(fuelTons)} $ton ${fuel.name} × ${number(fuel.co2Factor, 3)} = ${number(co2)} $ton',
           ),
-          if (shipType?.hasEts ?? true)
+          if (shipType?.etsApplies(capacity) ?? true) ...[
+            _step(
+              context.tr(
+                'Metan ve azot oksit dahil (CO₂ eşdeğeri)',
+                'Including methane and nitrous oxide (CO₂ equivalent)',
+              ),
+              '${number(fuelTons)} $ton ${fuel.name} × ${number(ghg / fuelTons, 3)} = ${number(ghg)} $ton',
+            ),
             _step(
               context.tr('EU ETS maliyeti', 'EU ETS cost'),
-              '${number(co2)} $ton × ${formatPercent(etsPhaseIn(year) * 100)} × ${number(assumedCarbonPrice, 0)} € = ${number(etsCost(co2, VoyageScope.insideEu, year), 0)} €',
+              '${number(ghg)} $ton × ${formatPercent(etsPhaseIn(year) * 100)} × ${number(assumedCarbonPrice, 0)} € = ${number(etsCost(ghg, VoyageScope.insideEu, year), 0)} €',
             ),
+          ],
           if (cii case final cii?) ...[
             _step(
               context.tr('Geminin karbon yoğunluğu', 'Attained CII'),
@@ -1192,8 +1224,8 @@ class _RegulationSummary extends StatelessWidget {
           Icons.euro,
           "EU ETS",
           context.tr(
-            "Denizcilik 2024'ten beri AB emisyon ticaret sisteminde. 2026'dan itibaren kapsamdaki emisyonun tamamı için ödeme gerekiyor.",
-            "Shipping has been in the EU emissions trading system since 2024. From 2026, all emissions in scope must be paid for.",
+            "Denizcilik 2024'ten beri AB emisyon ticaret sisteminde. 2026'dan itibaren kapsamdaki emisyonun tamamı için ödeme gerekiyor; metan ve azot oksit de sayılıyor.",
+            "Shipping has been in the EU emissions trading system since 2024. From 2026, all emissions in scope must be paid for, including methane and nitrous oxide.",
           ),
         ),
         _buildNewsItem(

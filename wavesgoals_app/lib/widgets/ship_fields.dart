@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
 import '../services/emissions.dart';
+import '../utils/format.dart';
 import '../utils/validators.dart';
 import 'number_controller.dart';
 
@@ -41,6 +42,7 @@ class ShipFields extends StatefulWidget {
 class ShipFieldsState extends State<ShipFields> {
   ShipType? _shipType = UserSession().shipType;
   FuelType? _fuelType = UserSession().fuelType;
+  LngEngine _lngEngine = UserSession().lngEngine;
   final _capacityController = NumberController(UserSession().capacity);
 
   /// Oturumdakinden farklı, henüz kaydedilmemiş bir değer var mı?
@@ -49,8 +51,28 @@ class ShipFieldsState extends State<ShipFields> {
     final capacity = _capacityController.number;
     return _shipType != session.shipType ||
         _fuelType != session.fuelType ||
+        _lngEngine != session.lngEngine ||
         capacity != session.capacity ||
         (capacity == null && _capacityController.text.trim().isNotEmpty);
+  }
+
+  /// Bugüne kadarki en büyük gemiler yaklaşık 565.000 DWT ve 250.000 GT'dir.
+  String? _validateCapacity(String text, String unit) {
+    final value = parsePositiveNumber(text);
+    if (value == null) {
+      return context.tr(
+        'Örneğin 60.000 gibi bir sayı giriniz',
+        'Enter a number such as 60,000',
+      );
+    }
+    final limit = unit == 'GT' ? 300000.0 : 600000.0;
+    if (value < 100 || value > limit) {
+      return context.tr(
+        '100 ile ${formatNumber(limit)} $unit arasında olmalı',
+        'Must be between 100 and ${formatNumber(limit)} $unit',
+      );
+    }
+    return null;
   }
 
   void save() {
@@ -58,6 +80,7 @@ class ShipFieldsState extends State<ShipFields> {
     UserSession()
       ..shipType = type
       ..fuelType = _fuelType
+      ..lngEngine = _lngEngine
       ..capacity = type.hasCii ? _capacityController.number : null;
   }
 
@@ -109,12 +132,7 @@ class ShipFieldsState extends State<ShipFields> {
                     ),
               Icons.scale_outlined,
             ),
-            validator: (value) => parsePositiveNumber(value ?? '') == null
-                ? context.tr(
-                    'Örneğin 60.000 gibi bir sayı giriniz',
-                    'Enter a number such as 60,000',
-                  )
-                : null,
+            validator: (value) => _validateCapacity(value ?? '', unit),
           ),
           const SizedBox(height: 15),
         ],
@@ -134,6 +152,29 @@ class ShipFieldsState extends State<ShipFields> {
               ? context.tr('Lütfen yakıt türünü seçiniz', 'Select a fuel type')
               : null,
         ),
+        if (_fuelType == FuelType.lng) ...[
+          const SizedBox(height: 15),
+          DropdownButtonFormField<LngEngine>(
+            isExpanded: true,
+            initialValue: _lngEngine,
+            decoration:
+                roundedInputDecoration(
+                  context.tr('LNG Motor Türü', 'LNG Engine Type'),
+                  Icons.settings_outlined,
+                ).copyWith(
+                  helperText: context.tr(
+                    'Metan kaçağı EU ETS maliyetini etkiler. Bilmiyorsanız değiştirmeyin.',
+                    'Methane slip affects the EU ETS cost. Leave as is if unsure.',
+                  ),
+                  helperMaxLines: 3,
+                ),
+            items: [
+              for (final engine in LngEngine.values)
+                DropdownMenuItem(value: engine, child: Text(engine.label)),
+            ],
+            onChanged: (value) => setState(() => _lngEngine = value!),
+          ),
+        ],
       ],
     );
   }

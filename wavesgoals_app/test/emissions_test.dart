@@ -100,6 +100,52 @@ void main() {
     expect(etsCost(100, VoyageScope.insideEu, 2027), 8500);
   });
 
+  test('EU ETS 5.000 GT altını ve muaf gemileri kapsamaz', () {
+    expect(ShipType.roRoPassenger.etsApplies(3000), isFalse);
+    expect(ShipType.roRoPassenger.etsApplies(5000), isTrue);
+    expect(ShipType.bulkCarrier.etsApplies(3000), isTrue); // DWT, GT değil
+    expect(ShipType.tug.etsApplies(null), isFalse);
+    expect(ShipType.fishing.etsApplies(null), isFalse);
+  });
+
+  test("CO₂ eşdeğeri (AB) 2015/757 Ek I'e göre hesaplanır", () {
+    double ghg(FuelType fuel, {LngEngine? engine, int year = 2026}) =>
+        etsGhgTons(
+          fuel,
+          100,
+          engine: engine ?? LngEngine.ottoMedium,
+          year: year,
+        );
+    // 3,114 + 28 · 0,00005 + 265 · 0,00018 = 3,1631
+    expect(ghg(hfo), closeTo(316.31, 0.001));
+    expect(ghg(FuelType.methanol), closeTo(142.41, 0.001));
+    // 0,969 · (2,750 + 265 · 0,00011) + 0,031 · 28 = 3,56100
+    expect(ghg(FuelType.lng), closeTo(356.0996, 0.001));
+    // 0,998 · 2,77915 + 0,002 · 28 = 2,82959
+    expect(
+      ghg(FuelType.lng, engine: LngEngine.dieselSlow),
+      closeTo(282.9592, 0.001),
+    );
+    expect(ghg(FuelType.lng, year: 2025), closeTo(275, 0.001));
+  });
+
+  test('Olağan dışı yakıt ve mesafe skor sayılmaz', () {
+    for (final (ratio, plausible) in [
+      (0.0004, false),
+      (0.19, false),
+      (0.25, true),
+      (1.0, true),
+      (4.9, true),
+      (5.1, false),
+    ]) {
+      expect(
+        ciiForRatio(ShipType.bulkCarrier, 60000, ratio).plausible,
+        plausible,
+        reason: '$ratio',
+      );
+    }
+  });
+
   test('Yakıtlar eşit enerjide kıyaslanır', () {
     const methanol = FuelType.methanol;
     final tons = equivalentFuelTons(hfo, 100, methanol);

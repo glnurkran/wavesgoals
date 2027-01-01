@@ -23,3 +23,10 @@ String formatInput(double value) => value
     .toStringAsFixed(6)
     .replaceFirst(RegExp(r'\.?0+$'), '')
     .replaceFirst('.', tr(',', '.'));
+
+/// Türkçe 05.01.2027 · İngilizce 2027-01-05
+String formatDate(DateTime date) {
+  String two(int number) => number.toString().padLeft(2, '0');
+  final (day, month) = (two(date.day), two(date.month));
+  return tr('$day.$month.${date.year}', '${date.year}-$month-$day');
+}

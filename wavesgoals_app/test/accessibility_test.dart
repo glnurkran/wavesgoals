@@ -22,14 +22,9 @@ const _screens = <String, Widget>{
   'Kişiselleştirme': OnboardingScreen(imoNumber: '9074729'),
   'Ana ekran': DashboardScreen(imoNumber: '9074729'),
   'Sefer analizi': CalculatorScreen(fuelTons: 30, distanceNm: 320),
-  'Limanlar': PortIncentivesScreen(score: 80),
+  'Limanlar': PortIncentivesScreen(),
   'Güvenlik': InsuranceRiskScreen(),
-  'Belge': CertificateScreen(
-    guncelSkor: 77,
-    gemiAdi: 'Albatros',
-    imoNumber: '9074729',
-    yakitTipi: 'HFO',
-  ),
+  'Belge': CertificateScreen(),
   'Profil': ProfileScreen(),
   'Gemi bilgileri': ShipDetailsScreen(),
 };
