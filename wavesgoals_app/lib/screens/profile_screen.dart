@@ -5,9 +5,10 @@ import '../services/account_store.dart';
 import '../utils/format.dart';
 import 'login_screen.dart';
 import 'ship_details_screen.dart';
-import '../widgets/confirm_deletion.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/content_width.dart';
 import '../widgets/language_button.dart';
+import '../theme.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -63,9 +64,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: Text(context.tr("Gemi Profili", "Ship Profile")),
-        backgroundColor: const Color(0xFF1E293B),
-        foregroundColor: Colors.white,
-        elevation: 0,
         actions: const [LanguageButton(color: Colors.white)],
       ),
       body: SingleChildScrollView(
@@ -76,7 +74,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(30),
               decoration: const BoxDecoration(
-                color: Color(0xFF1E293B),
+                color: navy,
                 borderRadius: BorderRadius.vertical(
                   bottom: Radius.circular(30),
                 ),
@@ -99,7 +97,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   Text(
                     "IMO: $imoNo", // GİRİŞTEKİ IMO NUMARASI BURADA GÖZÜKÜR
-                    style: const TextStyle(color: Colors.white70, fontSize: 16),
+                    style: const TextStyle(color: Colors.white, fontSize: 16),
                   ),
                 ],
               ),
@@ -149,7 +147,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.school_outlined,
                       trailing: DropdownButton<DetailLevel>(
                         value: session.level ?? DetailLevel.balanced,
-                        isDense: true,
                         underline: const SizedBox.shrink(),
                         items: [
                           for (final level in DetailLevel.values)
@@ -186,7 +183,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 50),
-                    side: const BorderSide(color: Colors.redAccent),
+                    side: const BorderSide(color: dangerText),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
@@ -194,7 +191,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onPressed: () => _leave(AccountStore.logout()),
                   child: Text(
                     context.tr("Oturumu Kapat", "Log Out"),
-                    style: TextStyle(color: Colors.redAccent),
+                    style: TextStyle(color: dangerText),
                   ),
                 ),
               ),
@@ -203,7 +200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onPressed: _deleteAccount,
               child: Text(
                 context.tr('Hesabı Sil', 'Delete Account'),
-                style: const TextStyle(color: Colors.blueGrey),
+                style: const TextStyle(color: mutedText),
               ),
             ),
             const SizedBox(height: 20),
@@ -241,7 +238,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     deger,
                     textAlign: TextAlign.right,
                     style: const TextStyle(
-                      color: Colors.blueGrey,
+                      color: mutedText,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

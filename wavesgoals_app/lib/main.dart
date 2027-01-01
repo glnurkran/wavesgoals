@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_language.dart';
 import 'screens/splash_screen.dart';
 import 'services/account_store.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,30 +35,7 @@ class MarineImpactApp extends StatelessWidget {
           ],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF006994), // Deniz Mavisi
-              primary: const Color(0xFF023E8A), // Derin Okyanus
-              secondary: const Color(0xFF00B4D8), // Açık Mavi
-              tertiary: const Color(0xFF48CAE4), // Cam Göbeği
-              surface: Colors.white,
-            ),
-            scaffoldBackgroundColor: const Color(
-              0xFFF4F9FD,
-            ), // Çok açık mavimsi gri
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFF023E8A),
-              foregroundColor: Colors.white,
-              elevation: 0,
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF023E8A),
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ),
+          theme: appTheme,
           home: home,
         ),
         child: const SplashScreen(),

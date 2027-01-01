@@ -6,6 +6,7 @@ import '../utils/format.dart';
 import 'ship_details_screen.dart';
 import '../widgets/content_width.dart';
 import '../widgets/number_controller.dart';
+import '../theme.dart';
 
 class CalculatorScreen extends StatefulWidget {
   /// Ana ekranda girilen değerler; aynı girdi burada da aynı sınıfı verir.
@@ -59,13 +60,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          context.tr("Sefer Analizi", "Voyage Analysis"),
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: const Color(0xFF0D1B2A),
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 0,
+        title: Text(context.tr("Sefer Analizi", "Voyage Analysis")),
       ),
       body: Container(
         decoration: const BoxDecoration(
@@ -156,7 +151,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                       "Enter the ship details, distance and fuel to see results.",
                     ),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.blueGrey),
+                    style: TextStyle(color: mutedText),
                   ),
 
                 const SizedBox(height: 20),
@@ -336,7 +331,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 "motorlarından kaçan metan dahil değildir.",
             "CO₂ from fuel burned on board only. Fuel production and methane slip from LNG engines are not included.",
           ),
-          style: TextStyle(fontSize: 11, color: Colors.blueGrey),
+          style: TextStyle(fontSize: 12, color: mutedText),
         ),
       ],
     );
@@ -387,7 +382,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     "fiyatı ton başına ${formatNumber(assumedCarbonPrice)} €.",
                 "Assumptions: fuel use changes with the square of speed; the carbon price is €${formatNumber(assumedCarbonPrice)} per tonne.",
               ),
-              style: const TextStyle(fontSize: 11, color: Colors.blueGrey),
+              style: const TextStyle(fontSize: 12, color: mutedText),
             ),
           ),
         ],
@@ -436,7 +431,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               title,
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.red,
+                color: dangerText,
               ),
             ),
           ),

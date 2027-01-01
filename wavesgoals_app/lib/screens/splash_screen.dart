@@ -17,7 +17,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 3), () {
+    Timer(const Duration(seconds: 1), () {
       if (!mounted) return;
       // Açık kalan oturum varsa giriş ekranı atlanır.
       final imo = UserSession().imoNumber;

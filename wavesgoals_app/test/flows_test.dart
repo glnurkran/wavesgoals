@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,10 +13,12 @@ import 'package:wavesgoals/screens/login_screen.dart';
 import 'package:wavesgoals/screens/port_incentives_screen.dart';
 import 'package:wavesgoals/screens/profile_screen.dart';
 import 'package:wavesgoals/screens/register_screen.dart';
+import 'package:wavesgoals/screens/ship_details_screen.dart';
 import 'package:wavesgoals/services/account_store.dart';
 import 'package:wavesgoals/services/certificate_pdf.dart';
 import 'package:wavesgoals/services/emissions.dart';
 import 'package:wavesgoals/services/risk_report_pdf.dart';
+import 'package:wavesgoals/widgets/pdf_button.dart';
 
 void usePhoneScreen(WidgetTester tester) {
   tester.view.physicalSize = const Size(412, 915);
@@ -83,7 +87,7 @@ void main() {
     expect(find.text('Martı'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(0), '30');
-    await tester.tap(find.byType(CircleAvatar).first);
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
     expect(find.text('IMO: 9074729'), findsOneWidget);
     await tester.ensureVisible(find.text('Oturumu Kapat'));
@@ -341,7 +345,7 @@ void main() {
       const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
     );
     expect(find.text('Karadeniz Yıldızı'), findsOneWidget);
-    expect(find.text('9074729'), findsOneWidget);
+    expect(find.text('IMO: 9074729'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '60,5');
     await tester.pump();
@@ -406,10 +410,10 @@ void main() {
         ),
       );
       expect(find.text('9074729'), findsOneWidget);
-      final button = tester.widget<ElevatedButton>(
+      final button = tester.widget<FilledButton>(
         find.ancestor(
           of: find.text('PDF BELGESİNİ İNDİR'),
-          matching: find.bySubtype<ElevatedButton>(),
+          matching: find.bySubtype<FilledButton>(),
         ),
       );
       expect(button.onPressed != null, allowed, reason: '$score');
@@ -438,5 +442,109 @@ void main() {
       ),
     );
     expect(String.fromCharCodes(bytes!.take(4)), '%PDF');
+  });
+
+  Future<void> openShipDetails(WidgetTester tester) async {
+    usePhoneScreen(tester);
+    UserSession()
+      ..shipName = 'Martı'
+      ..shipType = ShipType.tanker
+      ..fuelType = FuelType.hfo
+      ..capacity = 60000;
+    await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
+    await tester.ensureVisible(find.text('Gemi Bilgilerini Düzenle'));
+    await tester.tap(find.text('Gemi Bilgilerini Düzenle'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Kaydedilmemiş değişiklik çıkmadan önce sorulur', (tester) async {
+    await openShipDetails(tester);
+    await tester.enterText(find.byType(TextFormField).first, 'Albatros');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Değişiklikler kaydedilmedi'), findsOneWidget);
+
+    await tester.tap(find.text('Düzenlemeye Dön'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShipDetailsScreen), findsOneWidget);
+    expect(find.text('Albatros'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kaydetmeden Çık'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShipDetailsScreen), findsNothing);
+    expect(UserSession().shipName, 'Martı');
+  });
+
+  testWidgets('Değişiklik yoksa sormadan çıkar, kaydedince bildirir', (
+    tester,
+  ) async {
+    await openShipDetails(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.byType(ShipDetailsScreen), findsNothing);
+
+    await tester.tap(find.text('Gemi Bilgilerini Düzenle'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Albatros');
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gemi bilgileri kaydedildi.'), findsOneWidget);
+    expect(UserSession().shipName, 'Albatros');
+  });
+
+  testWidgets('Bitti tuşu girişi gönderir, hata düzeltince kaybolur', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.showKeyboard(find.byType(TextFormField).last);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('IMO numarası gereklidir'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '9074729');
+    await tester.pumpAndSettle();
+    expect(find.text('IMO numarası gereklidir'), findsNothing);
+  });
+
+  testWidgets('Şifre gösterilip gizlenebilir', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    bool hidden() =>
+        tester.widget<EditableText>(find.byType(EditableText).last).obscureText;
+    expect(hidden(), isTrue);
+    await tester.tap(find.byTooltip('Şifreyi göster'));
+    await tester.pump();
+    expect(hidden(), isFalse);
+    await tester.tap(find.byTooltip('Şifreyi gizle'));
+    await tester.pump();
+    expect(hidden(), isTrue);
+  });
+
+  testWidgets('PDF hazırlanırken bekletir, olmazsa söyler', (tester) async {
+    final pdf = Completer<Uint8List>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PdfButton(
+            label: 'İndir',
+            filename: 'a.pdf',
+            buildPdf: () => pdf.future,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('İndir'));
+    await tester.pump();
+    expect(find.text('PDF hazırlanıyor…'), findsOneWidget);
+
+    pdf.completeError(StateError('bozuk'));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isStateError);
+    expect(find.textContaining('PDF oluşturulamadı'), findsOneWidget);
+    expect(find.text('İndir'), findsOneWidget);
   });
 }

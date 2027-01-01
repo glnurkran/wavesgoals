@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_language.dart';
 import '../widgets/content_width.dart';
+import '../theme.dart';
 
 class PortIncentivesScreen extends StatelessWidget {
   /// Ana ekranda hesaplanan skor; hesaplanmadıysa null.
@@ -43,7 +44,7 @@ class PortIncentivesScreen extends StatelessWidget {
                   "Liman koşulları örnek veridir, resmi tarife değildir.",
                   "Port terms are sample data, not an official tariff.",
                 ),
-                style: TextStyle(color: Colors.blueGrey, fontSize: 12),
+                style: TextStyle(color: mutedText, fontSize: 12),
               ),
               const SizedBox(height: 16),
               _buildPortCard(
@@ -114,7 +115,7 @@ class PortIncentivesScreen extends StatelessWidget {
                   child: Text(
                     discount,
                     style: const TextStyle(
-                      color: Colors.green,
+                      color: successText,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -127,7 +128,7 @@ class PortIncentivesScreen extends StatelessWidget {
                 "Gereksinim: skor ≥ $minScore",
                 "Requirement: score ≥ $minScore",
               ),
-              style: const TextStyle(color: Colors.blueGrey),
+              style: const TextStyle(color: mutedText),
             ),
             if (score != null) ...[
               const SizedBox(height: 8),

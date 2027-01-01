@@ -43,6 +43,16 @@ class ShipFieldsState extends State<ShipFields> {
   FuelType? _fuelType = UserSession().fuelType;
   final _capacityController = NumberController(UserSession().capacity);
 
+  /// Oturumdakinden farklı, henüz kaydedilmemiş bir değer var mı?
+  bool get isDirty {
+    final session = UserSession();
+    final capacity = _capacityController.number;
+    return _shipType != session.shipType ||
+        _fuelType != session.fuelType ||
+        capacity != session.capacity ||
+        (capacity == null && _capacityController.text.trim().isNotEmpty);
+  }
+
   void save() {
     final type = _shipType!;
     UserSession()
@@ -88,6 +98,7 @@ class ShipFieldsState extends State<ShipFields> {
         if (unit != null) ...[
           TextFormField(
             controller: _capacityController,
+            textInputAction: TextInputAction.next,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: roundedInputDecoration(
               unit == 'GT'

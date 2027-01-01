@@ -4,6 +4,8 @@ import '../l10n/app_language.dart';
 import '../models/user_session.dart';
 import '../services/account_store.dart';
 import '../widgets/content_width.dart';
+import '../theme.dart';
+import '../widgets/language_button.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final String imoNumber;
@@ -28,6 +30,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: LanguageButton(),
+                ),
                 const SizedBox(height: 20),
                 Text(
                   context.tr(
@@ -46,7 +52,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     "Deneyimini kişiselleştirelim.",
                     "Let's personalise your experience.",
                   ),
-                  style: TextStyle(fontSize: 16, color: Color(0xFF0077B6)),
+                  style: TextStyle(fontSize: 16, color: accentText),
                 ),
                 const SizedBox(height: 40),
 
@@ -134,61 +140,62 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _katmanKarti(DetailLevel level, IconData ikon, Color renk) {
     bool miSecili = _level == level;
-    return GestureDetector(
-      onTap: () => setState(() => _level = level),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 15),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: miSecili ? const Color(0xFF023E8A) : Colors.transparent,
-            width: miSecili ? 2 : 0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF023E8A).withOpacity(0.05),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
+    return Semantics(
+      button: true,
+      selected: miSecili,
+      child: GestureDetector(
+        onTap: () => setState(() => _level = level),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 15),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: miSecili ? const Color(0xFF023E8A) : Colors.transparent,
+              width: miSecili ? 2 : 0,
             ),
-          ],
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: renk,
-              child: Icon(ikon, color: const Color(0xFF023E8A)),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    level.label,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: miSecili
-                          ? const Color(0xFF023E8A)
-                          : const Color(0xFF455A64),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    level.description,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Colors.blueGrey,
-                    ),
-                  ),
-                ],
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF023E8A).withOpacity(0.05),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
               ),
-            ),
-            if (miSecili)
-              const Icon(Icons.check_circle, color: Color(0xFF023E8A)),
-          ],
+            ],
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: renk,
+                child: Icon(ikon, color: const Color(0xFF023E8A)),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      level.label,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: miSecili
+                            ? const Color(0xFF023E8A)
+                            : const Color(0xFF455A64),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      level.description,
+                      style: const TextStyle(fontSize: 13, color: mutedText),
+                    ),
+                  ],
+                ),
+              ),
+              if (miSecili)
+                const Icon(Icons.check_circle, color: Color(0xFF023E8A)),
+            ],
+          ),
         ),
       ),
     );

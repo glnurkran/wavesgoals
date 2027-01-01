@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:printing/printing.dart';
 
 import '../l10n/app_language.dart';
 import '../services/certificate_pdf.dart';
 import '../services/emissions.dart';
 import '../widgets/content_width.dart';
+import '../theme.dart';
+import '../widgets/pdf_button.dart';
 
 class CertificateScreen extends StatelessWidget {
   // Ana ekrandan gelen veriler
@@ -27,43 +28,12 @@ class CertificateScreen extends StatelessWidget {
 
   bool get _eligible => (guncelSkor ?? 0) >= minScore;
 
-  Future<void> _generateAndDownloadPdf(BuildContext context) async {
-    final bytes = await buildCertificatePdf(
-      shipName: gemiAdi,
-      imoNumber: imoNumber,
-      fuelType: yakitTipi,
-      score: guncelSkor!,
-    );
-
-    // PDF'i indir/paylaş
-    await Printing.sharePdf(
-      bytes: bytes,
-      filename: tr('wavesgoals_skor_belgesi.pdf', 'wavesgoals_certificate.pdf'),
-    );
-
-    // Kullanıcıya bilgi ver
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr("PDF oluşturuldu.", "The PDF has been created."),
-          ),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F9),
       appBar: AppBar(
-        title: Text(
-          context.tr("Skor Belgesi", "Score Certificate"),
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: const Color(0xFF0D1B2A),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: Text(context.tr("Skor Belgesi", "Score Certificate")),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
@@ -138,7 +108,7 @@ class CertificateScreen extends StatelessWidget {
                     Text(
                       context.tr("GÜNCEL SKOR", "CURRENT SCORE"),
                       style: TextStyle(
-                        color: Colors.blueGrey,
+                        color: mutedText,
                         fontSize: 14,
                         letterSpacing: 1,
                       ),
@@ -168,7 +138,7 @@ class CertificateScreen extends StatelessWidget {
                           "The certificate requires at least $minScore points (class C).",
                         ),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.blueGrey),
+                  style: const TextStyle(color: mutedText),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -179,39 +149,24 @@ class CertificateScreen extends StatelessWidget {
                   "Issued by the WavesGoals prototype; not an official compliance document.",
                 ),
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: Colors.blueGrey),
+                style: TextStyle(fontSize: 12, color: mutedText),
               ),
               const SizedBox(height: 12),
 
-              // --- PDF İNDİR BUTONU ---
-              Container(
-                width: double.infinity,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: _eligible ? const Color(0xFF0D1B2A) : Colors.grey,
-                  borderRadius: BorderRadius.circular(15),
+              PdfButton(
+                label: context.tr("PDF BELGESİNİ İNDİR", "DOWNLOAD PDF"),
+                filename: context.tr(
+                  'wavesgoals_skor_belgesi.pdf',
+                  'wavesgoals_certificate.pdf',
                 ),
-                child: ElevatedButton.icon(
-                  onPressed: _eligible
-                      ? () => _generateAndDownloadPdf(context)
-                      : null,
-                  icon: const Icon(Icons.picture_as_pdf, color: Colors.white),
-                  label: Text(
-                    context.tr("PDF BELGESİNİ İNDİR", "DOWNLOAD PDF"),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                ),
+                buildPdf: _eligible
+                    ? () => buildCertificatePdf(
+                        shipName: gemiAdi,
+                        imoNumber: imoNumber,
+                        fuelType: yakitTipi,
+                        score: guncelSkor!,
+                      )
+                    : null,
               ),
             ],
           ),
@@ -227,7 +182,7 @@ class CertificateScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+          Text(label, style: const TextStyle(color: mutedText, fontSize: 14)),
           const SizedBox(width: 16),
           Expanded(
             child: Text(

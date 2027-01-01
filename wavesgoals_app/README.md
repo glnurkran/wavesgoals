@@ -43,7 +43,7 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 
 | Ekran | Dosya | Ne yapar? |
 |---|---|---|
-| Açılış (Splash) | `lib/screens/splash_screen.dart` | 3 sn marka ekranı, ardından girişe yönlendirir. |
+| Açılış (Splash) | `lib/screens/splash_screen.dart` | 1 sn marka ekranı; açık oturum varsa ana ekrana, yoksa girişe yönlendirir. |
 | Giriş | `lib/screens/login_screen.dart` | IMO numarası + şifre formu (form doğrulamalı). |
 | Kayıt | `lib/screens/register_screen.dart` | IMO (kontrol basamağı doğrulanır), e-posta, gemi adı, gemi tipi, kapasite ve yakıt türü ile kayıt. |
 | Gemi Bilgileri | `lib/screens/ship_details_screen.dart` | Skor için gereken gemi bilgilerini girme ve düzenleme. |

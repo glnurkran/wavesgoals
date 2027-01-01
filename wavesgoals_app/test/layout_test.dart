@@ -15,6 +15,7 @@ import 'package:wavesgoals/screens/profile_screen.dart';
 import 'package:wavesgoals/screens/register_screen.dart';
 import 'package:wavesgoals/screens/ship_details_screen.dart';
 import 'package:wavesgoals/services/emissions.dart';
+import 'package:wavesgoals/theme.dart';
 import 'package:wavesgoals/widgets/language_button.dart';
 
 const _screens = <String, Widget>{
@@ -73,7 +74,7 @@ void main() {
               ..capacity = 160000
               ..level = DetailLevel.detailed;
 
-            await tester.pumpWidget(MaterialApp(home: screen));
+            await tester.pumpWidget(MaterialApp(theme: appTheme, home: screen));
             if (screen is DashboardScreen) {
               await tester.enterText(find.byType(TextField).at(0), '250,5');
               await tester.enterText(find.byType(TextField).at(1), '320');

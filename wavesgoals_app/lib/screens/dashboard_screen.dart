@@ -13,6 +13,7 @@ import '../utils/format.dart';
 import '../widgets/content_width.dart';
 import '../widgets/language_button.dart';
 import '../widgets/number_controller.dart';
+import '../theme.dart';
 
 class DashboardScreen extends StatefulWidget {
   final String imoNumber;
@@ -135,24 +136,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: GestureDetector(
-            onTap: () => _open(const ProfileScreen()),
-            child: const CircleAvatar(
-              backgroundImage: AssetImage('assets/images/marine_logo.jpeg'),
-              backgroundColor: Colors.transparent,
-            ),
-          ),
+        leading: IconButton(
+          onPressed: () => _open(const ProfileScreen()),
+          icon: const Icon(Icons.account_circle, size: 32),
+          tooltip: context.tr('Profil', 'Profile'),
         ),
-        title: Text(
-          context.tr('Ana Ekran', 'Dashboard'),
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: const Color(0xFF0D1B2A),
+        title: Text(context.tr('Ana Ekran', 'Dashboard')),
         centerTitle: true,
         actions: const [LanguageButton(color: Colors.white)],
-        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Container(
         decoration: const BoxDecoration(
@@ -255,7 +246,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         "hesaplanır.",
                     "EU ETS cost assumes a voyage between EU ports and a carbon price of €${formatNumber(assumedCarbonPrice)} per tonne.",
                   ),
-                  style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
+                  style: TextStyle(fontSize: 12, color: mutedText),
                 ),
 
                 if (cii != null && level == DetailLevel.simple) ...[
@@ -265,7 +256,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       "Skor, günlük veriden yapılan bir tahmindir.",
                       "The score is an estimate from daily data.",
                     ),
-                    style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
+                    style: TextStyle(fontSize: 12, color: mutedText),
                   ),
                 ],
                 if (cii != null && level != DetailLevel.simple)
@@ -438,10 +429,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             color: Color(0xFF023E8A),
           ),
         ),
-        subtitle: Text(
-          sub,
-          style: TextStyle(fontSize: 12, color: Colors.blueGrey[400]),
-        ),
+        subtitle: Text(sub, style: TextStyle(fontSize: 12, color: mutedText)),
         trailing: const Icon(
           Icons.arrow_forward_ios,
           size: 14,
@@ -528,7 +516,7 @@ class _EfficiencyRecommendations extends StatelessWidget {
                   "Gemi, istenen karbon yoğunluğundan daha iyi durumda.",
                   "The ship performs better than the required carbon intensity.",
                 ),
-                style: TextStyle(color: Colors.green),
+                style: TextStyle(color: successText),
               ),
             ),
           ],
@@ -615,7 +603,7 @@ class _VisualScoreCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: const LinearGradient(
-          colors: [Color(0xFF0077B6), Color(0xFF023E8A)],
+          colors: [Color(0xFF00507F), Color(0xFF023E8A)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -629,7 +617,7 @@ class _VisualScoreCard extends StatelessWidget {
         image: const DecorationImage(
           image: AssetImage('assets/ship_background.jpg'),
           fit: BoxFit.cover,
-          opacity: 0.2, // Azaltılmış opaklık, yazı okunabilirliği için
+          opacity: 0.12, // Azaltılmış opaklık, yazı okunabilirliği için
         ),
       ),
       child: Column(
@@ -637,7 +625,7 @@ class _VisualScoreCard extends StatelessWidget {
         children: [
           Text(
             context.tr("WavesGoals Skoru", "WavesGoals Score™"),
-            style: TextStyle(color: Colors.white70),
+            style: TextStyle(color: Colors.white),
           ),
           const SizedBox(height: 5),
           Text(
@@ -648,13 +636,9 @@ class _VisualScoreCard extends StatelessWidget {
               fontSize: 18,
             ),
           ),
-          const Text(
-            "IMO:",
-            style: TextStyle(color: Colors.white70, fontSize: 12),
-          ),
           Text(
-            imoNumber, // Dinamik IMO
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
+            "IMO: $imoNumber",
+            style: const TextStyle(color: Colors.white, fontSize: 12),
           ),
           const SizedBox(height: 10),
           Text(
@@ -662,7 +646,7 @@ class _VisualScoreCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 48,
               fontWeight: FontWeight.bold,
-              color: cii == null ? Colors.grey : _gradeColor(cii!.grade),
+              color: cii == null ? mutedText : _gradeColor(cii!.grade),
             ),
           ),
           Text(
@@ -708,7 +692,7 @@ class _StatCard extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: Colors.grey),
+              style: const TextStyle(fontSize: 12, color: mutedText),
             ),
             Text(
               value,
@@ -767,9 +751,7 @@ class _CiiCard extends StatelessWidget {
                       grade.label,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: grade == cii.grade
-                            ? Colors.black87
-                            : Colors.blueGrey,
+                        color: grade == cii.grade ? Colors.black87 : mutedText,
                       ),
                     ),
                   ),
@@ -804,7 +786,7 @@ class _CiiCard extends StatelessWidget {
                   "günlük veriden tahmindir.",
               "Unit: g CO₂ / ($unit · nm). The official rating uses a full year of data and only covers ships of 5,000 GT and above; this is an estimate from daily data.",
             ),
-            style: TextStyle(fontSize: 11, color: Colors.blueGrey[600]),
+            style: TextStyle(fontSize: 12, color: mutedText),
           ),
         ],
       ),
@@ -896,10 +878,7 @@ class _CalculationSteps extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
-        ),
+        Text(title, style: const TextStyle(fontSize: 12, color: mutedText)),
         Text(formula),
       ],
     ),
@@ -982,14 +961,16 @@ class _FooterLegalSection extends StatelessWidget {
   void _showLegals(BuildContext context, String title, String content) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
-        return Container(
+        return Padding(
           padding: const EdgeInsets.all(25),
-          height: 400,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -1007,14 +988,17 @@ class _FooterLegalSection extends StatelessWidget {
                   IconButton(
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                   ),
                 ],
               ),
               const Divider(),
-              Expanded(
+              Flexible(
                 child: SingleChildScrollView(
                   child: Text(
-                    content,
+                    content.trim(),
                     style: const TextStyle(
                       fontSize: 14,
                       height: 1.5,
@@ -1087,7 +1071,7 @@ This is a prototype and has no server.
                       "Your data stays on this device",
                     ),
                     style: TextStyle(
-                      color: Colors.blueGrey,
+                      color: mutedText,
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
                     ),
@@ -1106,65 +1090,51 @@ This is a prototype and has no server.
         const SizedBox(height: 20),
 
         // Alt Linkler (KVKK vb.)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        Wrap(
+          alignment: WrapAlignment.center,
           children: [
             _buildLink(
               context,
               context.tr("KVKK", "Data Notice"),
               context.tr(
                 """
-KVKK BİLGİLENDİRMESİ
-
 Kayıt formu IMO numarası, gemi bilgileri, e-posta ve şifre ister. Bu bilgiler yalnızca bu cihazda saklanır; şifrenin kendisi yerine özeti tutulur ve hiçbiri bir sunucuya aktarılmaz. Profildeki "Hesabı Sil" düğmesi hepsini siler.
 
 Bu metin hukuki bir aydınlatma metni değildir. Uygulama gerçek kullanıcılara açılmadan önce 6698 sayılı Kanun'a uygun bir metin hazırlanmalıdır.
             """,
                 """
-DATA PROTECTION NOTICE
-
 The sign-up form asks for an IMO number, ship details, an email address and a password. These are stored only on this device; a hash is kept instead of the password, and nothing is sent to a server. The "Delete Account" button in your profile deletes everything.
 
 This is not a legal privacy notice. Before the app is opened to real users, a notice that complies with Turkish Law No. 6698 (KVKK) must be prepared.
             """,
               ),
             ),
-            _buildTextDivider(),
             _buildLink(
               context,
               context.tr("Gizlilik", "Privacy"),
               context.tr(
                 """
-GİZLİLİK
-
 - Uygulama konumunuzu kullanmaz.
 - Yakıt ve mesafe verileriniz yalnızca bu cihazda saklanır, istatistik için toplanmaz.
 - Reklam veya izleme aracı yoktur.
             """,
                 """
-PRIVACY
-
 - The app does not use your location.
 - Your fuel and distance data is stored only on this device and is not collected for statistics.
 - There are no ads or trackers.
             """,
               ),
             ),
-            _buildTextDivider(),
             _buildLink(
               context,
               context.tr("Kullanım Şartları", "Terms of Use"),
               context.tr(
                 """
-KULLANIM ŞARTLARI
-
 1. Bu uygulama bilgilendirme amaçlı bir prototiptir.
 2. Emisyon, skor ve maliyet değerleri tahmindir; resmi raporlama, sigorta veya ticari kararlar için tek başına kullanılmamalıdır.
 3. Liman teşvikleri örnek veridir.
             """,
                 """
-TERMS OF USE
-
 1. This app is a prototype for information purposes.
 2. Emission, score and cost values are estimates; they should not be the sole basis for official reporting, insurance or commercial decisions.
 3. Port incentives are sample data.
@@ -1179,28 +1149,24 @@ TERMS OF USE
             "v1.0.0 (prototip) - WavesGoals",
             "v1.0.0 (prototype) - WavesGoals",
           ),
-          style: TextStyle(color: Colors.grey, fontSize: 10),
+          style: TextStyle(color: mutedText, fontSize: 12),
         ),
       ],
     );
   }
 
   Widget _buildLink(BuildContext context, String text, String modalContent) {
-    return GestureDetector(
-      onTap: () => _showLegals(context, text, modalContent),
+    return TextButton(
+      onPressed: () => _showLegals(context, text, modalContent),
+      style: TextButton.styleFrom(foregroundColor: mutedText),
       child: Text(
         text,
         style: const TextStyle(
-          color: Colors.black54,
-          fontSize: 12,
+          fontSize: 13,
           decoration: TextDecoration.underline,
         ),
       ),
     );
-  }
-
-  Widget _buildTextDivider() {
-    return const Text("|", style: TextStyle(color: Colors.black26));
   }
 }
 
@@ -1274,7 +1240,7 @@ class _RegulationSummary extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.blue,
+                    color: accentText,
                     fontSize: 15,
                   ),
                 ),
