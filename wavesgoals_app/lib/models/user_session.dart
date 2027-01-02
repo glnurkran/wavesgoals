@@ -29,6 +29,9 @@ class UserSession {
   double? dailyFuelTons;
   double? dailyDistanceNm;
 
+  /// Çözülen senaryoların adları.
+  Set<String> solvedScenarios = {};
+
   /// EU ETS maliyetinde kullanılan fiyat (€ / ton CO₂).
   double carbonPrice = defaultCarbonPrice;
 
@@ -121,6 +124,7 @@ class UserSession {
     'carbonPrice': carbonPrice,
     'records': [for (final record in records) record.toJson()],
     'completedChecks': completedChecks.toList(),
+    'solvedScenarios': solvedScenarios.toList(),
   };
 
   void loadJson(Map<String, dynamic> json) {
@@ -142,6 +146,7 @@ class UserSession {
         ?DailyRecord.tryParse(item as Map<String, dynamic>),
     ];
     completedChecks = {...?(json['completedChecks'] as List?)?.cast<String>()};
+    solvedScenarios = {...?(json['solvedScenarios'] as List?)?.cast<String>()};
   }
 
   // Verileri temizleme metodu (Çıkış yaparken kullanılır)

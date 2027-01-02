@@ -50,6 +50,7 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 | Özet | `lib/screens/summary_screen.dart` | Yıllık sınıf, yakıt, CO₂ ve EU ETS toplamı, son 30 günün grafiği, bir öneri; hesap adımları ve kurallar kapalı gelir. |
 | Kayıtlar | `lib/screens/records_screen.dart` | Günlük yakıt ve mesafe: ekle, düzenle, sil. |
 | Analiz | `lib/screens/calculator_screen.dart` | Mesafe, yakıt, hız ve sefer kapsamına göre emisyon, maliyet ve sınıf; yakıt kıyası ve öneriler. |
+| Senaryolar | `lib/screens/scenarios_screen.dart` | Gerçek formüllerle çözülen 3 alıştırma: yıllık sınıf, maliyet ve süre, yakıt seçimi. Gemiler örnektir; yeni senaryo `lib/services/scenarios.dart` dosyasına eklenir. |
 | Raporlar | `lib/screens/reports_screen.dart` | Bütün PDF'ler: günlük rapor, yıllık rapor, skor belgesi, yakıt güvenliği raporu. |
 | Skor Belgesi | `lib/screens/certificate_screen.dart` | Bir yılın kayıtlarından sınıf ve skor; en az 30 günlük kayıt ve C sınıfı gerekir. |
 | Yakıt Güvenliği Listesi | `lib/screens/insurance_risk_screen.dart` | 9 maddelik öz değerlendirme ve PDF'i. |

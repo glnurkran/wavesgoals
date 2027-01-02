@@ -5,7 +5,7 @@ import '../screens/home_shell.dart';
 import '../screens/profile_screen.dart';
 import 'language_button.dart';
 
-/// Dört ana sekmenin ortak üst çubuğu: başlık, dil ve profil.
+/// Ana sekmelerin ortak üst çubuğu: başlık, dil ve profil.
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   const HomeAppBar(this.title, {super.key});

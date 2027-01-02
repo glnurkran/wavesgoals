@@ -14,7 +14,10 @@ import 'package:wavesgoals/screens/login_screen.dart';
 import 'package:wavesgoals/screens/port_incentives_screen.dart';
 import 'package:wavesgoals/screens/profile_screen.dart';
 import 'package:wavesgoals/screens/register_screen.dart';
+import 'package:wavesgoals/screens/scenario_screen.dart';
+import 'package:wavesgoals/screens/scenarios_screen.dart';
 import 'package:wavesgoals/screens/ship_details_screen.dart';
+import 'package:wavesgoals/services/scenarios.dart';
 import 'package:wavesgoals/services/emissions.dart';
 import 'package:wavesgoals/theme.dart';
 
@@ -24,6 +27,8 @@ const _screens = <String, Widget>{
   'Ana ekran': HomeShell(),
   'Kayıtlar': RecordsScreen(),
   'Raporlar': ReportsScreen(),
+  'Senaryolar': ScenariosScreen(),
+  'Senaryo': ScenarioScreen(scenario: Scenario.fuelSwitch),
   'Sefer analizi': CalculatorScreen(),
   'Limanlar': PortIncentivesScreen(),
   'Güvenlik': InsuranceRiskScreen(),
