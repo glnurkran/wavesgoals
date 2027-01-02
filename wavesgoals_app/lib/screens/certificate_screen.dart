@@ -1,260 +1,213 @@
 import 'package:flutter/material.dart';
 
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+import '../l10n/app_language.dart';
+import '../models/user_session.dart';
+import '../services/certificate_pdf.dart';
+import '../services/emissions.dart';
+import '../theme.dart';
+import '../utils/format.dart';
+import '../widgets/content_width.dart';
+import '../widgets/pdf_button.dart';
 
+/// Ana ekrana girilen günlük verinin skorunu belgeler. C sınıfı ve üzeri,
+/// yani gereken CII değerini karşılayan gemiler PDF alabilir.
 class CertificateScreen extends StatelessWidget {
-  // Dashboard'dan gelen veriler
-  final int guncelSkor;
-  final String gemiAdi;
-  final String yakitTipi;
+  const CertificateScreen({super.key});
 
-  const CertificateScreen({
-    super.key,
-    required this.guncelSkor,
-    required this.gemiAdi,
-    required this.yakitTipi,
-  });
+  @override
+  Widget build(BuildContext context) {
+    final cii = UserSession().dailyCii(DateTime.now().year);
+    final eligible = cii != null && cii.grade.compliant;
 
-  Future<void> _generateAndDownloadPdf(BuildContext context) async {
-    final pdf = pw.Document();
-
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        build: (pw.Context context) {
-          return pw.Center(
-            child: pw.Container(
-              width: double.infinity,
-              padding: const pw.EdgeInsets.all(30),
-              decoration: pw.BoxDecoration(
-                border: pw.Border.all(color: PdfColors.green, width: 4),
-                borderRadius: pw.BorderRadius.circular(20),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F7F9),
+      appBar: AppBar(
+        title: Text(context.tr("Skor Belgesi", "Score Certificate")),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: ContentWidth(
+          maxWidth: 560,
+          child: Column(
+            children: [
+              _buildPreview(context, cii, eligible),
+              const SizedBox(height: 25),
+              if (!eligible) ...[
+                Text(
+                  cii == null
+                      ? context.tr(
+                          "Skor henüz hesaplanmadı. Ana ekranda gemi bilgilerini, yakıtı ve mesafeyi girin.",
+                          "No score yet. Enter the ship details, fuel and distance on the home screen.",
+                        )
+                      : context.tr(
+                          "Belge için en az ${CiiGrade.c.minScore} puan (C sınıfı) gerekir.",
+                          "The certificate requires at least ${CiiGrade.c.minScore} points (class C).",
+                        ),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: mutedText),
+                ),
+                const SizedBox(height: 12),
+              ],
+              Text(
+                context.tr(
+                  "Sizin girdiğiniz bir günlük veriye dayanır; resmi bir uyum belgesi değildir.",
+                  "Based on one day of data you entered; not an official compliance document.",
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, color: mutedText),
               ),
-              child: pw.Column(
-                mainAxisAlignment: pw.MainAxisAlignment.center,
+              const SizedBox(height: 12),
+              PdfButton(
+                label: context.tr("PDF BELGESİNİ İNDİR", "DOWNLOAD PDF"),
+                filename: context.tr(
+                  'wavesgoals_skor_belgesi.pdf',
+                  'wavesgoals_certificate.pdf',
+                ),
+                buildPdf: eligible
+                    ? () => buildCertificatePdf(
+                        rows: certificateRows(cii, DateTime.now()),
+                        cii: cii,
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPreview(BuildContext context, CiiResult? cii, bool eligible) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 30),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: eligible ? Colors.green.shade400 : Colors.orange.shade300,
+          width: 2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Icon(
+            eligible ? Icons.verified : Icons.info_outline,
+            color: eligible ? Colors.green : Colors.orange,
+            size: 64,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            eligible
+                ? context.tr(
+                    "WAVESGOALS SKOR BELGESİ",
+                    "WAVESGOALS SCORE CERTIFICATE",
+                  )
+                : context.tr("BELGE KOŞULU SAĞLANMADI", "REQUIREMENT NOT MET"),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            cii == null ? "-" : "${cii.score} / 100",
+            style: const TextStyle(
+              fontSize: 48,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1B263B),
+            ),
+          ),
+          if (cii != null)
+            Text(
+              context.tr(
+                "Sınıf ${cii.grade.label} · ${cii.grade.description}",
+                "Class ${cii.grade.label} · ${cii.grade.description}",
+              ),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Divider(height: 1),
+          ),
+          for (final (label, value) in certificateRows(cii, DateTime.now()))
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Pdf logosu yerine metin/ikon çizimi
-                  pw.Icon(
-                    pw.IconData(0xe8e8),
-                    color: PdfColors.green,
-                    size: 80,
-                  ), // Verified icon similar code
-                  pw.SizedBox(height: 20),
-                  pw.Text(
-                    "GREEN MARITIME COMPLIANCE",
-                    style: pw.TextStyle(
-                      fontSize: 24,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColors.black,
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: const TextStyle(color: mutedText),
                     ),
                   ),
-                  pw.Padding(
-                    padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 40,
-                      vertical: 20,
-                    ),
-                    child: pw.Divider(thickness: 1),
-                  ),
-                  _buildPdfInfoRow("Gemi Adi:", gemiAdi),
-                  _buildPdfInfoRow("IMO No:", "9245678"),
-                  _buildPdfInfoRow("Yakit Tipi:", yakitTipi),
-                  pw.SizedBox(height: 50),
-                  pw.Text(
-                    "GUNCEL SKOR",
-                    style: const pw.TextStyle(
-                      color: PdfColors.grey,
-                      fontSize: 16,
-                    ),
-                  ),
-                  pw.SizedBox(height: 10),
-                  pw.Text(
-                    "$guncelSkor / 100",
-                    style: pw.TextStyle(
-                      fontSize: 60,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColors.blue900,
-                    ),
-                  ),
-                  pw.SizedBox(height: 30),
-                  pw.Text(
-                    "Bu sertifika WavesGoals projesi kapsaminda dijital olarak olusturulmustur.",
-                    style: const pw.TextStyle(
-                      fontSize: 10,
-                      color: PdfColors.grey,
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
               ),
             ),
-          );
-        },
-      ),
-    );
-
-    // PDF'i indir/paylaş
-    await Printing.sharePdf(
-      bytes: await pdf.save(),
-      filename: 'waves_goals_certificate.pdf',
-    );
-
-    // Kullanıcıya bilgi ver
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("PDF başarıyla oluşturuldu ve indirilmeye hazır."),
-        ),
-      );
-    }
-  }
-
-  pw.Widget _buildPdfInfoRow(String label, String value) {
-    return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 50, vertical: 10),
-      child: pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-        children: [
-          pw.Text(
-            label,
-            style: const pw.TextStyle(color: PdfColors.grey, fontSize: 16),
-          ),
-          pw.Text(
-            value,
-            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 16),
-          ),
         ],
       ),
     );
   }
+}
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F7F9),
-      appBar: AppBar(
-        title: const Text(
-          "MIS Sertifikası",
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: const Color(0xFF0D1B2A),
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          children: [
-            // --- SERTİFİKA GÖRSEL ALANI ---
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.green.shade400, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.verified, color: Colors.green, size: 80),
-                    const SizedBox(height: 20),
-                    const Text(
-                      "GREEN MARITIME COMPLIANCE",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 40,
-                        vertical: 20,
-                      ),
-                      child: Divider(height: 1),
-                    ),
-                    _buildInfoRow("Gemi Adı:", gemiAdi),
-                    _buildInfoRow("IMO No:", "9245678"),
-                    _buildInfoRow("Yakıt Tipi:", yakitTipi),
-                    const SizedBox(height: 50),
-                    const Text(
-                      "GÜNCEL SKOR",
-                      style: TextStyle(
-                        color: Colors.blueGrey,
-                        fontSize: 14,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      "$guncelSkor / 100",
-                      style: const TextStyle(
-                        fontSize: 54,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1B263B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 25),
+/// Belgede ekranda ve PDF'te aynı sırayla yazan bilgiler.
+List<(String, String)> certificateRows(CiiResult? cii, DateTime date) {
+  final session = UserSession();
+  final type = session.shipType;
+  final fuel = session.fuelType;
+  final capacity = session.capacity;
+  final fuelTons = session.dailyFuelTons;
+  final distance = session.dailyDistanceNm;
+  final none = tr('Belirtilmedi', 'Not specified');
+  final ton = tr('ton', 't');
 
-            // --- PDF İNDİR BUTONU ---
-            Container(
-              width: double.infinity,
-              height: 60,
-              decoration: BoxDecoration(
-                color: const Color(0xFF0D1B2A),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: ElevatedButton.icon(
-                onPressed: () => _generateAndDownloadPdf(context),
-                icon: const Icon(Icons.picture_as_pdf, color: Colors.white),
-                label: const Text(
-                  "RESMİ RAPORU (PDF) İNDİR",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+  return [
+    (tr('Gemi adı', 'Ship name'), session.shipName ?? none),
+    (tr('IMO numarası', 'IMO number'), session.imoNumber ?? none),
+    (tr('Gemi türü', 'Ship type'), type?.label ?? none),
+    if (capacity != null)
+      (
+        tr('Kapasite', 'Capacity'),
+        '${formatNumber(capacity)} ${type?.capacityUnit ?? ''}'.trim(),
       ),
-    );
-  }
-
-  // Bilgi Satırı Yardımcı Widget
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 14)),
-          Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-          ),
-        ],
+    if (fuel != null && fuelTons != null)
+      (
+        tr('Günlük yakıt', 'Daily fuel'),
+        '${formatNumber(fuelTons, decimals: 1)} $ton ${fuel.name}',
       ),
-    );
-  }
+    if (distance != null)
+      (
+        tr('Günlük mesafe', 'Daily distance'),
+        '${formatNumber(distance)} ${tr('deniz mili', 'nm')}',
+      ),
+    if (cii != null) ...[
+      (
+        tr('Geminin CII değeri', 'Attained CII'),
+        formatNumber(cii.attained, decimals: 2),
+      ),
+      (
+        tr('Gereken CII (${date.year})', 'Required CII (${date.year})'),
+        formatNumber(cii.required, decimals: 2),
+      ),
+    ],
+    (tr('Düzenleme tarihi', 'Issued on'), formatDate(date)),
+  ];
 }

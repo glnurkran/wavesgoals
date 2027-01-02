@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
-import './screens/splash_screen.dart';
-// DİKKAT: Diğer ekranlar (dashboard, calculator vb.) sadece yönlendirme ile
-// açılacağı için onları burada import etmek yerine sadece SplashScreen'i
-// çağırmak yeterlidir. Fazladan importlar sarı hata (unused_import) verir.
+import 'package:flutter_localizations/flutter_localizations.dart';
 
-void main() {
+import 'l10n/app_language.dart';
+import 'screens/splash_screen.dart';
+import 'services/account_store.dart';
+import 'theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await AccountStore.restore();
+  } catch (error, stack) {
+    // Kayıtlar okunamazsa uygulama boş ekranda kalmasın, girişten başlasın.
+    FlutterError.reportError(
+      FlutterErrorDetails(exception: error, stack: stack),
+    );
+  }
   runApp(const MarineImpactApp());
 }
 
@@ -13,35 +24,22 @@ class MarineImpactApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'WavesGoals',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF006994), // Deniz Mavisi
-          primary: const Color(0xFF023E8A), // Derin Okyanus
-          secondary: const Color(0xFF00B4D8), // Açık Mavi
-          tertiary: const Color(0xFF48CAE4), // Cam Göbeği
-          surface: Colors.white,
+    return LanguageScope(
+      child: ValueListenableBuilder(
+        valueListenable: appLanguage,
+        builder: (context, language, home) => MaterialApp(
+          title: 'WavesGoals',
+          locale: Locale(language.name),
+          supportedLocales: [
+            for (final l in AppLanguage.values) Locale(l.name),
+          ],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          debugShowCheckedModeBanner: false,
+          theme: appTheme,
+          home: home,
         ),
-        scaffoldBackgroundColor: const Color(
-          0xFFF4F9FD,
-        ), // Çok açık mavimsi gri
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF023E8A),
-          foregroundColor: Colors.white,
-          elevation: 0,
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF023E8A),
-            foregroundColor: Colors.white,
-          ),
-        ),
+        child: const SplashScreen(),
       ),
-      // Başlangıç ekranını const olarak çağırıyoruz
-      home: const SplashScreen(),
     );
   }
 }

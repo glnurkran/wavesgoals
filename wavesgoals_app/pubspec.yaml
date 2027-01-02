@@ -9,11 +9,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  google_maps_flutter: ^2.5.3
-  http: ^1.1.0
-  xml: ^6.3.0
+  flutter_localizations:
+    sdk: flutter
   pdf: ^3.11.3
   printing: ^5.14.2
+  shared_preferences: ^2.5.5
+  crypto: ^3.0.8
+  url_launcher: ^6.3.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -24,3 +26,4 @@ flutter:
   assets:
     - assets/ship_background.jpg
     - assets/images/
+    - assets/fonts/

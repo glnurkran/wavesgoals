@@ -1,7 +1,7 @@
 # 🌊 WavesGoals
 
 Sürdürülebilir denizcilik için karar destek uygulaması: gemi yakıt tüketiminden emisyon,
-EU ETS karbon vergisi tasarrufu ve **Marine Impact Score (MIS)** hesaplayan, sonucu liman
+CII sınıfı, EU ETS maliyeti ve **Marine Impact Score (MIS)** hesaplayan, sonucu liman
 teşvikleri, P&I sigorta analizi ve PDF sertifika ile ilişkilendiren bir Flutter prototipi.
 
 [GDG BANÜ AppJam] için geliştirilmiştir.
@@ -22,5 +22,5 @@ flutter pub get
 flutter run
 ```
 
-Özellikler, mevcut durum, mimari, Google Maps anahtarı kurulumu ve yol haritası için
+Özellikler, mevcut durum, mimari ve yol haritası için
 [uygulama README'sine](wavesgoals_app/README.md) bakın.

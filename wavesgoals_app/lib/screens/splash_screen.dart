@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+
+import '../l10n/app_language.dart';
+import '../models/user_session.dart';
 import 'dart:async';
+import 'home_shell.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -13,10 +17,16 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 3), () {
+    Timer(const Duration(seconds: 1), () {
+      if (!mounted) return;
+      // Açık kalan oturum varsa giriş ekranı atlanır.
+      final imo = UserSession().imoNumber;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        MaterialPageRoute(
+          builder: (_) =>
+              imo == null ? const LoginScreen() : HomeShell(imoNumber: imo),
+        ),
       );
     });
   }
@@ -55,8 +65,11 @@ class _SplashScreenState extends State<SplashScreen> {
                   letterSpacing: 3,
                 ),
               ),
-              const Text(
-                "Green Fuel & Compliance System",
+              Text(
+                context.tr(
+                  "Yeşil Yakıt ve Emisyon Takibi",
+                  "Green Fuel and Emissions Tracking",
+                ),
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 16,
