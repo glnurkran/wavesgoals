@@ -24,8 +24,7 @@ class _SplashScreenState extends State<SplashScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              imo == null ? const LoginScreen() : HomeShell(imoNumber: imo),
+          builder: (_) => imo == null ? const LoginScreen() : const HomeShell(),
         ),
       );
     });

@@ -1,64 +1,75 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
-import '../models/user_session.dart';
 import 'calculator_screen.dart';
-import 'dashboard_screen.dart';
-import 'history_screen.dart';
-import 'profile_screen.dart';
+import 'records_screen.dart';
+import 'reports_screen.dart';
+import 'summary_screen.dart';
 
-/// Giriş yapılınca açılan çatı: dört ana ekran ve aralarındaki menü.
+enum HomeTab { summary, records, analysis, reports }
+
+/// Giriş yapılınca açılan çatı: her biri tek iş yapan dört sekme.
 /// Telefonda menü altta, geniş ekranda soldadır.
 class HomeShell extends StatefulWidget {
-  final String imoNumber;
-  const HomeShell({super.key, required this.imoNumber});
+  const HomeShell({super.key});
+
+  static HomeShellState? of(BuildContext context) =>
+      context.findAncestorStateOfType<HomeShellState>();
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  State<HomeShell> createState() => HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
+class HomeShellState extends State<HomeShell> {
+  HomeTab _tab = HomeTab.summary;
+  int _revision = 0;
+  final _voyageDraft = VoyageDraft();
 
-  void _select(int index) {
+  void open(HomeTab tab) {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _index = index);
+    setState(() => _tab = tab);
   }
 
-  /// Ekran her açılışta yeniden kurulur; böylece diğer sekmelerde değişen
-  /// gemi bilgisi, kayıt ve fiyat hemen yansır.
-  Widget _screen() {
-    final session = UserSession();
-    return switch (_index) {
-      0 => DashboardScreen(imoNumber: widget.imoNumber),
-      1 => CalculatorScreen(
-        fuelTons: session.dailyFuelTons,
-        distanceNm: session.dailyDistanceNm,
-      ),
-      2 => const HistoryScreen(),
-      _ => const ProfileScreen(),
-    };
-  }
+  /// Açık sekmeyi güncel bilgilerle yeniden kurar.
+  void refresh() => setState(() => _revision++);
+
+  Widget _screen() => KeyedSubtree(
+    key: ValueKey((_tab, _revision)),
+    child: switch (_tab) {
+      HomeTab.summary => const SummaryScreen(),
+      HomeTab.records => const RecordsScreen(),
+      HomeTab.analysis => CalculatorScreen(draft: _voyageDraft),
+      HomeTab.reports => const ReportsScreen(),
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
     final items = [
-      (Icons.home_outlined, Icons.home, context.tr('Ana Ekran', 'Home')),
+      (Icons.home_outlined, Icons.home, context.tr('Özet', 'Summary')),
+      (
+        Icons.calendar_month_outlined,
+        Icons.calendar_month,
+        context.tr('Kayıtlar', 'Records'),
+      ),
       (
         Icons.compare_arrows,
         Icons.compare_arrows,
         context.tr('Analiz', 'Analysis'),
       ),
-      (Icons.timeline, Icons.timeline, context.tr('Geçmiş', 'History')),
-      (Icons.person_outline, Icons.person, context.tr('Profil', 'Profile')),
+      (
+        Icons.picture_as_pdf_outlined,
+        Icons.picture_as_pdf,
+        context.tr('Raporlar', 'Reports'),
+      ),
     ];
     final wide = MediaQuery.sizeOf(context).width >= 720;
 
     return PopScope(
-      // Geri tuşu önce ana ekrana döner, oradan uygulamadan çıkar.
-      canPop: _index == 0,
+      // Geri tuşu önce Özet'e döner, oradan uygulamadan çıkar.
+      canPop: _tab == HomeTab.summary,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _select(0);
+        if (!didPop) open(HomeTab.summary);
       },
       child: Scaffold(
         body: wide
@@ -68,8 +79,9 @@ class _HomeShellState extends State<HomeShell> {
                     right: false,
                     child: NavigationRail(
                       backgroundColor: Colors.white,
-                      selectedIndex: _index,
-                      onDestinationSelected: _select,
+                      selectedIndex: _tab.index,
+                      onDestinationSelected: (index) =>
+                          open(HomeTab.values[index]),
                       labelType: NavigationRailLabelType.all,
                       scrollable: true,
                       destinations: [
@@ -90,8 +102,8 @@ class _HomeShellState extends State<HomeShell> {
             ? null
             : NavigationBar(
                 backgroundColor: Colors.white,
-                selectedIndex: _index,
-                onDestinationSelected: _select,
+                selectedIndex: _tab.index,
+                onDestinationSelected: (index) => open(HomeTab.values[index]),
                 destinations: [
                   for (final (icon, selected, label) in items)
                     NavigationDestination(

@@ -163,8 +163,8 @@ class ShipFieldsState extends State<ShipFields> {
                   Icons.settings_outlined,
                 ).copyWith(
                   helperText: context.tr(
-                    'Metan kaçağı EU ETS maliyetini etkiler. Bilmiyorsanız değiştirmeyin.',
-                    'Methane slip affects the EU ETS cost. Leave as is if unsure.',
+                    'Bilinmiyorsa varsayılanı koruyun.',
+                    'Keep the default if unknown.',
                   ),
                   helperMaxLines: 3,
                 ),

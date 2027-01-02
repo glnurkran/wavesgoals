@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'onboarding_screen.dart';
+import 'home_shell.dart';
 import '../l10n/app_language.dart';
 import '../models/user_session.dart';
 import '../services/account_store.dart';
@@ -65,7 +65,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     TextInput.finishAutofillContext();
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => OnboardingScreen(imoNumber: imo)),
+      MaterialPageRoute(builder: (_) => const HomeShell()),
       (route) => false,
     );
   }
@@ -130,13 +130,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Text(
-                        context.tr(
-                          "Denizcilik profesyonelleri için bilgi platformu.",
-                          "An information platform for maritime professionals.",
-                        ),
-                        style: TextStyle(color: accentText, fontSize: 16),
-                      ),
                       const SizedBox(height: 40),
 
                       _buildInputField(
@@ -206,8 +199,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 15),
                       Text(
                         context.tr(
-                          'Hesabınız yalnızca bu cihazda saklanır. Şifreniz unutulursa sıfırlanamaz.',
-                          'Your account is stored only on this device. A forgotten password cannot be reset.',
+                          'Hesap yalnızca bu cihazda saklanır; unutulan şifre sıfırlanamaz.',
+                          'The account is stored only on this device; a forgotten password cannot be reset.',
                         ),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: mutedText, fontSize: 12),

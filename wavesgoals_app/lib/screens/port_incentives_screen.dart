@@ -37,16 +37,8 @@ class PortIncentivesScreen extends StatelessWidget {
             children: [
               Text(
                 context.tr(
-                  "Limanlar kendi ölçütlerini kullanır; WavesGoals skoru bu indirimleri etkilemez.",
-                  "Ports use their own criteria; the WavesGoals score does not affect these discounts.",
-                ),
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                context.tr(
-                  "Koşullar ${formatDate(_checkedOn)} tarihinde resmi sayfalardan alındı. Başvurmadan önce güncel tarifeyi kontrol edin.",
-                  "Terms taken from the official pages on ${formatDate(_checkedOn)}. Check the current tariff before applying.",
+                  'Koşullar ${formatDate(_checkedOn)} tarihlidir.',
+                  'Terms as of ${formatDate(_checkedOn)}.',
                 ),
                 style: const TextStyle(color: mutedText, fontSize: 12),
               ),
@@ -55,8 +47,8 @@ class PortIncentivesScreen extends StatelessWidget {
                 port: 'Rotterdam',
                 programme: 'Environmental Ship Index (ESI)',
                 description: context.tr(
-                  "ESI puanı, liman ücretinin sürdürülebilirlik payında indirim sağlar. Puan, uluslararası ESI sistemine kaydolunca alınır.",
-                  "The ESI score gives a discount on the sustainability component of seaport dues. Ships get a score by registering with the international ESI system.",
+                  'Liman ücretinin sürdürülebilirlik payında indirim',
+                  'Discount on the sustainability component of port dues',
                 ),
                 rows: [
                   for (final (score, discount) in [
@@ -72,8 +64,8 @@ class PortIncentivesScreen extends StatelessWidget {
                     ),
                 ],
                 note: context.tr(
-                  "ESI 81 ve üzeriyken NOx puanı da 60 ve üzeriyse indirim %120 olur.",
-                  "With an ESI of 81 or more and a NOx score of 60 or more, the discount is 120%.",
+                  'ESI 81 ve NOx 60 üzerinde %120',
+                  '120% with ESI above 81 and NOx above 60',
                 ),
                 url: _rotterdamUrl,
               ),
@@ -81,8 +73,8 @@ class PortIncentivesScreen extends StatelessWidget {
                 port: context.tr('Singapur', 'Singapore'),
                 programme: 'Green Port Programme',
                 description: context.tr(
-                  "Limanda en fazla 4 gün kalan gemiye, kullandığı yakıta göre liman ücreti indirimi verilir.",
-                  "Ships staying no more than 4 days get a discount on port dues based on the fuel they use.",
+                  'En fazla 4 günlük kalışta liman ücreti indirimi',
+                  'Discount on port dues for stays of up to 4 days',
                 ),
                 rows: [
                   (
@@ -118,20 +110,17 @@ class PortIncentivesScreen extends StatelessWidget {
   String _singaporeNote(BuildContext context) {
     final fuel = UserSession().fuelType;
     if (fuel == null) {
-      return context.tr(
-        "Yakıt türünü girerseniz geminize uyan satırı burada görürsünüz.",
-        "Enter your fuel type to see which row applies to your ship.",
-      );
+      return context.tr('Yakıt türü girilmemiş', 'Fuel type not entered');
     }
     final discount = singaporeDiscount(fuel, UserSession().lngEngine);
     return discount == null
         ? context.tr(
-            "Yakıtınız ${fuel.name}: bu yakıt için indirim yok.",
-            "Your fuel is ${fuel.name}: there is no discount for it.",
+            'Yakıtınız ${fuel.name}: indirim yok',
+            'Your fuel is ${fuel.name}: no discount',
           )
         : context.tr(
-            "Yakıtınız ${fuel.name}: ${formatPercent(discount)} satırına uyuyor görünüyor. Kararı liman verir.",
-            "Your fuel is ${fuel.name}: it appears to match the ${formatPercent(discount)} row. The port decides.",
+            'Yakıtınız ${fuel.name}: ${formatPercent(discount)}',
+            'Your fuel is ${fuel.name}: ${formatPercent(discount)}',
           );
   }
 }

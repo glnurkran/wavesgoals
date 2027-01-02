@@ -3,28 +3,65 @@ import '../l10n/app_language.dart';
 import '../models/user_session.dart';
 import '../services/emissions.dart';
 import '../utils/format.dart';
+import 'port_incentives_screen.dart';
 import 'ship_details_screen.dart';
 import '../widgets/content_width.dart';
-import '../widgets/language_button.dart';
+import '../widgets/app_card.dart';
+import '../widgets/efficiency_tips.dart';
+import '../widgets/home_app_bar.dart';
 import '../widgets/number_controller.dart';
 import '../theme.dart';
 
+/// Analizde yapılan değişiklikler; sekme değişse de oturum boyunca durur.
+class VoyageDraft {
+  /// Mesafe veya yakıt burada değiştirildiyse true; yoksa son
+  /// kaydın değerleri kullanılır.
+  bool edited = false;
+  double? fuelTons;
+  double? distanceNm;
+  SpeedStrategy strategy = SpeedStrategy.standard;
+  VoyageScope scope = VoyageScope.insideEu;
+}
+
 class CalculatorScreen extends StatefulWidget {
-  /// Ana ekranda girilen değerler; aynı girdi burada da aynı sınıfı verir.
-  final double? fuelTons;
-  final double? distanceNm;
-  const CalculatorScreen({super.key, this.fuelTons, this.distanceNm});
+  final VoyageDraft? draft;
+  const CalculatorScreen({super.key, this.draft});
 
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
 }
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
-  late final _distanceController = NumberController(widget.distanceNm);
-  late final _consumptionController = NumberController(widget.fuelTons);
+  late final _draft = widget.draft ?? VoyageDraft();
 
-  SpeedStrategy _strategy = SpeedStrategy.standard;
-  VoyageScope _scope = VoyageScope.insideEu;
+  /// Başlangıç değerleri denizde geçen son kayıttan gelir.
+  double? get _lastFuelTons => UserSession().lastSeaRecord?.fuelTons;
+  double? get _lastDistanceNm => UserSession().lastSeaRecord?.distanceNm;
+
+  late final _distanceController = NumberController(
+    _draft.edited ? _draft.distanceNm : _lastDistanceNm,
+  );
+  late final _consumptionController = NumberController(
+    _draft.edited ? _draft.fuelTons : _lastFuelTons,
+  );
+
+  SpeedStrategy get _strategy => _draft.strategy;
+  VoyageScope get _scope => _draft.scope;
+
+  void _saveDraft() => setState(() {
+    _draft
+      ..edited = true
+      ..distanceNm = _distanceController.number
+      ..fuelTons = _consumptionController.number;
+  });
+
+  /// Burada yazılanları bırakıp son kaydın değerlerine döner.
+  void _useHomeValues() => setState(() {
+    _draft.edited = false;
+    String text(double? value) => value == null ? '' : formatInput(value);
+    _distanceController.text = text(_lastDistanceNm);
+    _consumptionController.text = text(_lastFuelTons);
+  });
 
   @override
   void dispose() {
@@ -61,112 +98,144 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final cii = rawCii != null && rawCii.plausible ? rawCii : null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr("Sefer Analizi", "Voyage Analysis")),
-        actions: const [LanguageButton(color: Colors.white)],
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFCAF0F8), Color(0xFFF4F9FD)],
-          ),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: ContentWidth(
-            child: Column(
-              children: [
-                _buildInfoCard(),
-                const SizedBox(height: 20),
-                if (!hasShip) ...[
-                  FilledButton.icon(
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const ShipDetailsScreen(),
-                        ),
-                      );
-                      if (mounted) setState(() {});
-                    },
-                    icon: const Icon(Icons.directions_boat),
-                    label: Text(
-                      context.tr("Gemi Bilgilerini Gir", "Enter Ship Details"),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF023E8A),
-                      minimumSize: const Size(double.infinity, 50),
-                    ),
+      appBar: HomeAppBar(context.tr('Sefer Analizi', 'Voyage Analysis')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: ContentWidth(
+          child: Column(
+            children: [
+              if (!hasShip) ...[
+                FilledButton.icon(
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ShipDetailsScreen(),
+                      ),
+                    );
+                    if (mounted) setState(() {});
+                  },
+                  icon: const Icon(Icons.directions_boat),
+                  label: Text(
+                    context.tr("Gemi Bilgilerini Gir", "Enter Ship Details"),
                   ),
-                  const SizedBox(height: 15),
-                ],
-                _buildDropdown(
-                  context.tr("Hız Stratejisi", "Speed Strategy"),
-                  SpeedStrategy.values,
-                  _strategy,
-                  (strategy) => strategy.label,
-                  (strategy) => _strategy = strategy,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF023E8A),
+                    minimumSize: const Size(double.infinity, 50),
+                  ),
                 ),
                 const SizedBox(height: 15),
-                _buildDropdown(
-                  context.tr("Sefer Kapsamı (EU ETS)", "Voyage Scope (EU ETS)"),
-                  VoyageScope.values,
-                  _scope,
-                  (scope) => scope.label,
-                  (scope) => _scope = scope,
-                ),
-                const SizedBox(height: 15),
-                _buildInputField(
-                  context.tr(
-                    "Sefer Mesafesi (Deniz Mili)",
-                    "Voyage Distance (nm)",
-                  ),
-                  _distanceController,
-                  Icons.explore,
-                ),
-                _buildInputField(
-                  context.tr(
-                    "Standart Hızda Toplam Yakıt (Ton)",
-                    "Total Fuel at Standard Speed (t)",
-                  ),
-                  _consumptionController,
-                  Icons.ev_station,
-                ),
-                const SizedBox(height: 15),
-                if (rawCii != null && cii == null)
-                  _buildAlertPanel(
-                    context.tr(
-                      "Yakıt ve mesafe birbiriyle uyumlu görünmüyor, değerleri kontrol edin.",
-                      "Fuel and distance do not seem to match, check the values.",
-                    ),
-                  ),
-                if (cii != null && !cii.grade.compliant)
-                  _buildAlertPanel(
-                    context.tr(
-                      "DİKKAT: Gereken CII değeri aşılıyor!",
-                      "WARNING: Required CII exceeded!",
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                if (hasShip && plannedTons != null) ...[
-                  _buildAnalysisPanel(shipType, fuel, fuelTons!, cii),
-                  const SizedBox(height: 20),
-                  _buildFuelComparison(fuel, plannedTons),
-                ] else
-                  Text(
-                    context.tr(
-                      "Sonuçlar için gemi bilgileri, mesafe ve yakıt gereklidir.",
-                      "Enter the ship details, distance and fuel to see results.",
-                    ),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: mutedText),
-                  ),
-
-                const SizedBox(height: 20),
               ],
-            ),
+              _buildDropdown(
+                context.tr("Hız Stratejisi", "Speed Strategy"),
+                SpeedStrategy.values,
+                _strategy,
+                (strategy) => strategy.label,
+                (strategy) => _draft.strategy = strategy,
+              ),
+              const SizedBox(height: 15),
+              _buildDropdown(
+                context.tr("Sefer Kapsamı (EU ETS)", "Voyage Scope (EU ETS)"),
+                VoyageScope.values,
+                _scope,
+                (scope) => scope.label,
+                (scope) => _draft.scope = scope,
+              ),
+              const SizedBox(height: 15),
+              _buildInputField(
+                context.tr(
+                  "Sefer Mesafesi (Deniz Mili)",
+                  "Voyage Distance (nm)",
+                ),
+                _distanceController,
+                Icons.explore,
+              ),
+              _buildInputField(
+                context.tr(
+                  "Standart Hızda Toplam Yakıt (Ton)",
+                  "Total Fuel at Standard Speed (t)",
+                ),
+                _consumptionController,
+                Icons.ev_station,
+              ),
+              if (_draft.edited &&
+                  (_distanceController.number != _lastDistanceNm ||
+                      _consumptionController.number != _lastFuelTons))
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _useHomeValues,
+                    icon: const Icon(Icons.restore, size: 18),
+                    label: Text(
+                      context.tr(
+                        "Son kaydın değerlerine dön",
+                        "Use latest record",
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 15),
+              if (rawCii != null && cii == null)
+                _buildAlertPanel(
+                  context.tr(
+                    "Yakıt ve mesafe birbiriyle uyumlu görünmüyor, değerleri kontrol edin.",
+                    "Fuel and distance do not seem to match, check the values.",
+                  ),
+                ),
+              if (cii != null && !cii.grade.compliant)
+                _buildAlertPanel(
+                  context.tr(
+                    "DİKKAT: Gereken CII değeri aşılıyor!",
+                    "WARNING: Required CII exceeded!",
+                  ),
+                ),
+              const SizedBox(height: 10),
+              if (hasShip && plannedTons != null) ...[
+                _buildAnalysisPanel(shipType, fuel, fuelTons!, cii),
+                const SizedBox(height: 20),
+                _buildFuelComparison(fuel, plannedTons),
+                if (cii != null) ...[
+                  const SizedBox(height: 20),
+                  EfficiencyTips(
+                    cii: cii,
+                    fuelTons: plannedTons,
+                    etsPerTon: shipType.etsApplies(session.capacity)
+                        ? etsCost(
+                            _ghg(fuel, 1),
+                            _scope,
+                            DateTime.now().year,
+                            session.carbonPrice,
+                          )
+                        : null,
+                  ),
+                ],
+              ] else
+                Text(
+                  context.tr(
+                    'Gemi bilgileri, mesafe ve yakıt gereklidir.',
+                    'Ship details, distance and fuel are required.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: mutedText),
+                ),
+
+              const SizedBox(height: 20),
+              AppCard(
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.anchor),
+                  title: Text(context.tr('Yeşil limanlar', 'Green ports')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PortIncentivesScreen(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
           ),
         ),
       ),
@@ -227,7 +296,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         etsCost(_ghg(fuel, tons), _scope, year, UserSession().carbonPrice);
     final duration = (_strategy.durationFactor - 1) * 100;
 
-    return _buildPanel(context.tr("SEFER SONUÇLARI", "VOYAGE RESULTS"), [
+    return _buildPanel(context.tr("Sefer sonuçları", "Voyage results"), [
       _buildDataRow(
         context.tr("Yakıt", "Fuel"),
         context.tr(
@@ -289,8 +358,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final currentGhg = _ghg(current, tons);
     return _buildPanel(
       context.tr(
-        "AYNI ENERJİ İÇİN YAKIT KIYASI",
-        "FUEL COMPARISON AT EQUAL ENERGY",
+        "Aynı enerji için yakıt kıyası",
+        "Fuel comparison at equal energy",
       ),
       [
         for (final fuel in FuelType.values)
@@ -346,14 +415,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             },
           ),
         const SizedBox(height: 8),
-        Text(
-          context.tr(
-            "CO₂e: gemideki CO₂, metan ve azot oksit toplamı. LNG'de ${UserSession().lngEngine.label} motorun "
-                "${formatPercent(UserSession().lngEngine.slipPercent, decimals: 1)} metan kaçağı sayılır. Yakıtın üretimi dahil değildir.",
-            "CO₂e: CO₂, methane and nitrous oxide on board. For LNG, ${formatPercent(UserSession().lngEngine.slipPercent, decimals: 1)} methane slip is assumed (${UserSession().lngEngine.label} engine). Fuel production is not included.",
-          ),
-          style: TextStyle(fontSize: 12, color: mutedText),
-        ),
       ],
     );
   }
@@ -385,32 +446,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     );
   }
 
-  Widget _buildInfoCard() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.blue.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline, color: Colors.blue, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              context.tr(
-                "Varsayımlar: yakıt tüketimi hızın karesiyle değişir; karbon "
-                    "fiyatı ton başına ${formatNumber(UserSession().carbonPrice)} €.",
-                "Assumptions: fuel use changes with the square of speed; the carbon price is €${formatNumber(UserSession().carbonPrice)} per tonne.",
-              ),
-              style: const TextStyle(fontSize: 12, color: mutedText),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildInputField(
     String label,
     TextEditingController controller,
@@ -421,7 +456,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       child: TextField(
         controller: controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        onChanged: (_) => setState(() {}),
+        onChanged: (_) => _saveDraft(),
         decoration: InputDecoration(
           prefixIcon: Icon(icon, color: const Color(0xFF023E8A)),
           labelText: label,

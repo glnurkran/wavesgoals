@@ -5,22 +5,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wavesgoals/l10n/app_language.dart';
+import 'package:wavesgoals/models/daily_record.dart';
 import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/calculator_screen.dart';
 import 'package:wavesgoals/screens/certificate_screen.dart';
-import 'package:wavesgoals/screens/dashboard_screen.dart';
-import 'package:wavesgoals/screens/history_screen.dart';
 import 'package:wavesgoals/screens/home_shell.dart';
 import 'package:wavesgoals/screens/insurance_risk_screen.dart';
 import 'package:wavesgoals/screens/login_screen.dart';
 import 'package:wavesgoals/screens/port_incentives_screen.dart';
 import 'package:wavesgoals/screens/profile_screen.dart';
+import 'package:wavesgoals/screens/records_screen.dart';
 import 'package:wavesgoals/screens/register_screen.dart';
+import 'package:wavesgoals/screens/reports_screen.dart';
 import 'package:wavesgoals/screens/ship_details_screen.dart';
+import 'package:wavesgoals/screens/summary_screen.dart';
 import 'package:wavesgoals/services/account_store.dart';
 import 'package:wavesgoals/services/certificate_pdf.dart';
+import 'package:wavesgoals/services/demo_data.dart';
+import 'package:wavesgoals/services/emission_report_pdf.dart';
 import 'package:wavesgoals/services/emissions.dart';
 import 'package:wavesgoals/services/risk_report_pdf.dart';
+import 'package:wavesgoals/widgets/class_card.dart';
 import 'package:wavesgoals/widgets/pdf_button.dart';
 import 'package:wavesgoals/widgets/score_chart.dart';
 
@@ -55,6 +61,29 @@ Future<void> createAccount(WidgetTester tester) async {
   });
 }
 
+DailyRecord dayOf(
+  DateTime date,
+  double fuelTons,
+  double distanceNm, {
+  FuelType fuel = FuelType.hfo,
+}) => DailyRecord(
+  date: date,
+  fuel: fuel,
+  engine: LngEngine.ottoMedium,
+  fuelTons: fuelTons,
+  distanceNm: distanceNm,
+);
+
+List<DailyRecord> recordsOf(int year, int days, double fuelTons) => [
+  for (var day = 1; day <= days; day++)
+    dayOf(DateTime(year, 3, day), fuelTons, 320),
+];
+
+void useBulkCarrier() => UserSession()
+  ..shipType = ShipType.bulkCarrier
+  ..fuelType = FuelType.hfo
+  ..capacity = 60000;
+
 void main() {
   // Varsayılan test yazı tipi harfleri olduğundan geniş çizer ve sahte
   // taşma hataları üretir.
@@ -86,11 +115,10 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).at(1), 'deneme1');
     await tester.tap(find.text('Giriş Yap'));
-    await pumpUntil(tester, find.byType(DashboardScreen));
+    await pumpUntil(tester, find.byType(HomeShell));
     await tester.pumpAndSettle();
     expect(find.text('Martı'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).at(0), '30');
     await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
     expect(find.text('IMO: 9074729'), findsOneWidget);
@@ -98,15 +126,15 @@ void main() {
     await tester.tap(find.text('Oturumu Kapat'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(find.byType(DashboardScreen), findsNothing);
+    expect(find.byType(HomeShell), findsNothing);
     expect(UserSession().imoNumber, isNull);
 
-    // Çıkış hesabı silmez; girilen yakıt da hatırlanır.
+    // Çıkış hesabı silmez.
     final success = await tester.runAsync(
       () => AccountStore.login('9074729', 'deneme1'),
     );
     expect(success, isTrue);
-    expect(UserSession().dailyFuelTons, 30);
+    expect(UserSession().shipName, 'Martı');
   });
 
   testWidgets('Aynı IMO ile ikinci hesap açılamaz', (tester) async {
@@ -205,25 +233,22 @@ void main() {
     await tester.enterText(fields.at(4), 'deneme1');
     await tester.ensureVisible(find.text('Kayıt Ol'));
     await tester.tap(find.text('Kayıt Ol'));
-    await pumpUntil(tester, find.text('Başlayalım'));
+    await pumpUntil(tester, find.byType(HomeShell));
     expect(UserSession().shipType, ShipType.tanker);
     expect(UserSession().fuelType, FuelType.lng);
     expect(UserSession().capacity, 60000);
   });
 
-  testWidgets('Aynı girdiler Dashboard ve Analitikte aynı sonucu verir', (
+  testWidgets('Girilen gün özette, analizde ve kayıtlarda aynı sonucu verir', (
     tester,
   ) async {
     usePhoneScreen(tester);
-    UserSession()
-      ..shipType = ShipType.bulkCarrier
-      ..fuelType = FuelType.hfo
-      ..capacity = 60000;
-    await tester.pumpWidget(
-      const MaterialApp(home: HomeShell(imoNumber: '9074729')),
-    );
-    await tester.enterText(find.byType(TextField).at(0), '30');
-    await tester.enterText(find.byType(TextField).at(1), '320');
+    useBulkCarrier();
+    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
+    await tester.tap(find.text('İlk Veriyi Gir'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '30');
+    await tester.enterText(find.byType(TextFormField).at(1), '320');
     await tester.pump();
     final cii = calculateCii(
       shipType: ShipType.bulkCarrier,
@@ -233,16 +258,38 @@ void main() {
       distanceNm: 320,
       year: DateTime.now().year,
     )!;
-    expect(find.text('${cii.score}'), findsOneWidget);
+    final result = '${cii.score} puan (${cii.grade.label})';
+    expect(find.text('93,4 ton CO₂ · $result'), findsOneWidget); // Ön izleme
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('${cii.grade.description} · ${cii.score} puan'),
+      findsOneWidget,
+    );
     expect(find.text('93,4 ton'), findsOneWidget);
     expect(find.text('8.066 €'), findsOneWidget);
+    expect(find.text('Bugünü Düzenle'), findsOneWidget);
+    expect(
+      find.textContaining('5,7 ton yakıt ve 1.533 € tasarruf'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Kayıtlar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('30,0 ton HFO · 320 deniz mili · $result'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Analiz'));
     await tester.pumpAndSettle();
-    expect(find.text('${cii.grade.label} (${cii.score} puan)'), findsOneWidget);
-    expect(find.text('93,4 ton'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Standart hız'));
+    expect(
+      find.text(
+        result.replaceFirst(result, '${cii.grade.label} (${cii.score} puan)'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Standart hız'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ekonomik (%10 yavaş)').last);
@@ -253,57 +300,30 @@ void main() {
     expect(find.text('+%11'), findsOneWidget);
   });
 
-  testWidgets('Bilgi düzeyi ana ekranda gösterilenleri değiştirir', (
+  testWidgets('Hesap adımları özette kapalı gelir, açılınca görünür', (
     tester,
   ) async {
     usePhoneScreen(tester);
-    for (final (level, scale, steps) in [
-      (DetailLevel.simple, findsNothing, findsNothing),
-      (DetailLevel.balanced, findsOneWidget, findsNothing),
-      (DetailLevel.detailed, findsOneWidget, findsOneWidget),
-    ]) {
-      UserSession()
-        ..clear()
-        ..shipType = ShipType.bulkCarrier
-        ..fuelType = FuelType.hfo
-        ..capacity = 60000
-        ..dailyFuelTons = 30
-        ..dailyDistanceNm = 320
-        ..level = level;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: DashboardScreen(key: ValueKey(level), imoNumber: '9074729'),
-        ),
-      );
-      expect(find.textContaining('Karbon Yoğunluğu (CII'), scale);
-      expect(find.text('Hesap Adımları'), steps);
-      expect(find.text('Regülasyon Özeti'), steps);
-      expect(find.textContaining('tahmindir'), findsOneWidget);
-    }
-    expect(find.text('30,00 ton HFO × 3,114 = 93,42 ton'), findsOneWidget);
+    useBulkCarrier();
+    UserSession().saveRecord(dayOf(DateTime(2026, 5, 1), 30, 320));
+    await tester.pumpWidget(const MaterialApp(home: SummaryScreen()));
+    const step = '30,00 ton HFO × 3,114 = 93,42 ton';
+    expect(find.text(step), findsNothing);
+    await tester.tap(find.text('Nasıl hesaplandı?'));
+    await tester.pumpAndSettle();
+    expect(find.text(step), findsOneWidget);
     expect(
       find.text('A ≤ 0,86 · B ≤ 0,94 · C ≤ 1,06 · D ≤ 1,18'),
       findsOneWidget,
     );
   });
 
-  testWidgets('Bilgi düzeyi profilden değiştirilir', (tester) async {
-    usePhoneScreen(tester);
-    await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
-    await tester.tap(find.text('Dengeli'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Detaylı').last);
-    await tester.pumpAndSettle();
-    expect(UserSession().level, DetailLevel.detailed);
-  });
-
-  testWidgets('Gemi bilgisi olmayan kullanıcı Dashboarddan ekleyebilir', (
+  testWidgets('Gemi bilgisi olmayan kullanıcı özetten ekleyebilir', (
     tester,
   ) async {
     usePhoneScreen(tester);
-    await tester.pumpWidget(
-      const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
-    );
+    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
+    expect(find.textContaining('Gemi bilgileri girilmemiş'), findsOneWidget);
     await tester.tap(find.text('Gemi Bilgilerini Gir'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Martı');
@@ -319,10 +339,14 @@ void main() {
     await tester.tap(find.text('Kaydet'));
     await tester.pumpAndSettle();
     expect(find.text('Martı'), findsOneWidget);
-    expect(find.text('CII bu gemi türüne uygulanmaz'), findsOneWidget);
+
+    UserSession().saveRecord(dayOf(DateTime.now(), 10, 50, fuel: FuelType.mgo));
+    await tester.pumpWidget(MaterialApp(home: SummaryScreen(key: UniqueKey())));
+    expect(
+      find.textContaining('CII bu gemi türüne uygulanmaz'),
+      findsOneWidget,
+    );
     expect(find.text('Kapsam dışı'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), '10');
-    await tester.pump();
     expect(find.text('32,1 ton'), findsOneWidget);
   });
 
@@ -332,9 +356,9 @@ void main() {
     usePhoneScreen(tester);
     for (final (fuel, engine, text) in [
       (FuelType.hfo, LngEngine.ottoMedium, 'indirim yok'),
-      (FuelType.methanol, LngEngine.ottoMedium, '%30 satırına'),
-      (FuelType.lng, LngEngine.ottoMedium, '%20 satırına'),
-      (FuelType.lng, LngEngine.dieselSlow, '%30 satırına'),
+      (FuelType.methanol, LngEngine.ottoMedium, 'Metanol: %30'),
+      (FuelType.lng, LngEngine.ottoMedium, 'LNG: %20'),
+      (FuelType.lng, LngEngine.dieselSlow, 'LNG: %30'),
     ]) {
       UserSession()
         ..fuelType = fuel
@@ -347,34 +371,37 @@ void main() {
     expect(find.text('Resmi sayfa'), findsNWidgets(2));
   });
 
-  testWidgets('Mantıksız değerlerle skor ve belge verilmez', (tester) async {
+  testWidgets('Mantıksız değerler kaydedilmez', (tester) async {
     usePhoneScreen(tester);
-    UserSession()
-      ..shipType = ShipType.bulkCarrier
-      ..fuelType = FuelType.hfo
-      ..capacity = 60000;
-    await tester.pumpWidget(
-      const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
-    );
+    useBulkCarrier();
+    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
+    await tester.tap(find.text('İlk Veriyi Gir'));
+    await tester.pumpAndSettle();
     for (final (fuel, distance, message) in [
-      ('0,01', '320', 'çok az görünüyor'),
-      ('30', '5', 'çok fazla görünüyor'),
+      ('0,01', '320', 'uyumlu görünmüyor'),
+      ('30', '5', 'uyumlu görünmüyor'),
       ('30', '5000', 'en fazla 1.000 olabilir'),
       ('3000', '320', 'en fazla 500 olabilir'),
+      ('-50', '320', "0'dan büyük"),
+      ('abc', '320', "0'dan büyük"),
     ]) {
-      await tester.enterText(find.byType(TextField).at(0), fuel);
-      await tester.enterText(find.byType(TextField).at(1), distance);
-      await tester.pump();
+      await tester.enterText(find.byType(TextFormField).at(0), fuel);
+      await tester.enterText(find.byType(TextFormField).at(1), distance);
+      await tester.tap(find.text('Kaydet'));
+      await tester.pumpAndSettle();
       expect(find.textContaining(message), findsOneWidget, reason: message);
-      expect(find.textContaining('Durum:'), findsNothing);
-      expect(UserSession().dailyCii(DateTime.now().year), isNull);
+      expect(UserSession().records, isEmpty);
     }
-    await tester.enterText(find.byType(TextField).at(0), '30');
-    await tester.pump();
-    expect(find.textContaining('Durum:'), findsOneWidget);
 
     await tester.pumpWidget(
-      const MaterialApp(home: CalculatorScreen(fuelTons: 1, distanceNm: 9000)),
+      MaterialApp(
+        home: CalculatorScreen(
+          draft: VoyageDraft()
+            ..edited = true
+            ..fuelTons = 1
+            ..distanceNm = 9000,
+        ),
+      ),
     );
     expect(find.textContaining('uyumlu görünmüyor'), findsOneWidget);
     expect(find.textContaining('puan)'), findsNothing);
@@ -386,13 +413,13 @@ void main() {
       ..shipType = ShipType.roRoPassenger
       ..fuelType = FuelType.mgo
       ..capacity = 3000
-      ..dailyFuelTons = 10
-      ..dailyDistanceNm = 200;
-    await tester.pumpWidget(
-      const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
-    );
+      ..saveRecord(dayOf(DateTime.now(), 10, 200, fuel: FuelType.mgo));
+    await tester.pumpWidget(const MaterialApp(home: SummaryScreen()));
     expect(find.text('Kapsam dışı'), findsOneWidget);
-    expect(find.textContaining('5.000 GT altındaki gemilere'), findsOneWidget);
+    expect(
+      find.text('CII 5.000 GT altındaki gemilere uygulanmaz.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('LNG seçilince motor türü sorulur ve kaydedilir', (tester) async {
@@ -424,35 +451,6 @@ void main() {
     expect(UserSession().lngEngine, LngEngine.dieselSlow);
   });
 
-  testWidgets('Dashboard kayıtlı gemiyi gösterir, hatalı yakıtı reddeder', (
-    tester,
-  ) async {
-    usePhoneScreen(tester);
-    UserSession()
-      ..shipName = 'Karadeniz Yıldızı'
-      ..shipType = ShipType.tanker
-      ..fuelType = FuelType.hfo
-      ..capacity = 60000;
-    await tester.pumpWidget(
-      const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
-    );
-    expect(find.text('Karadeniz Yıldızı'), findsOneWidget);
-    expect(find.text('IMO: 9074729'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField).first, '60,5');
-    await tester.pump();
-    expect(find.text('188,4 ton'), findsOneWidget);
-    expect(find.text('Skor için günlük mesafeyi girin'), findsOneWidget);
-
-    for (final bad in ['-50', '0', 'abc']) {
-      await tester.enterText(find.byType(TextField).first, bad);
-      await tester.pump();
-      expect(find.text("0'dan büyük bir sayı girin"), findsOneWidget);
-      expect(find.text('Skor için yakıt tüketimini girin'), findsOneWidget);
-      expect(find.text('188,4 ton'), findsNothing);
-    }
-  });
-
   testWidgets('Güvenlik skoru yalnızca işaretlenen maddelerden oluşur', (
     tester,
   ) async {
@@ -476,8 +474,9 @@ void main() {
       caseSensitive: false,
     );
     for (final screen in const [
-      DashboardScreen(imoNumber: '9074729'),
-      CalculatorScreen(fuelTons: 30, distanceNm: 320),
+      SummaryScreen(),
+      ReportsScreen(),
+      CalculatorScreen(),
       InsuranceRiskScreen(),
       ProfileScreen(),
     ]) {
@@ -486,35 +485,91 @@ void main() {
     }
   });
 
-  testWidgets('Sertifika yalnızca yeterli skorla indirilebilir', (
-    tester,
-  ) async {
+  testWidgets('Belge 30 günlük kayıt ve C sınıfı ister', (tester) async {
     usePhoneScreen(tester);
-    for (final (fuel, allowed) in [
-      (null, false),
-      (30.0, false),
-      (25.0, true),
+    for (final (days, fuel, allowed, message) in [
+      (0, 25.0, false, '0 / 30 gün'),
+      (29, 25.0, false, '29 / 30 gün'),
+      (30, 32.0, false, 'C veya üzeri olmalıdır'),
+      (30, 25.0, true, '01.03.2026 – 30.03.2026'),
     ]) {
       UserSession()
         ..imoNumber = '9074729'
         ..shipType = ShipType.bulkCarrier
         ..fuelType = FuelType.hfo
         ..capacity = 60000
-        ..dailyFuelTons = fuel
-        ..dailyDistanceNm = 320;
+        ..records = recordsOf(2026, days, fuel);
       await tester.pumpWidget(
         MaterialApp(home: CertificateScreen(key: UniqueKey())),
       );
-      expect(find.text('9074729'), findsOneWidget);
+      expect(find.textContaining(message), findsOneWidget, reason: message);
       expect(find.text('60.000 DWT'), findsOneWidget);
-      expect(find.text('Düzenleme tarihi'), findsOneWidget);
       final button = tester.widget<FilledButton>(
         find.ancestor(
           of: find.text('PDF BELGESİNİ İNDİR'),
           matching: find.bySubtype<FilledButton>(),
         ),
       );
-      expect(button.onPressed != null, allowed, reason: '$fuel');
+      expect(button.onPressed != null, allowed, reason: message);
+    }
+
+    // Yeni yılın birkaç günü varken yeterli kaydı olan yıl açılır.
+    UserSession().records.addAll(recordsOf(2027, 2, 40));
+    await tester.pumpWidget(
+      MaterialApp(home: CertificateScreen(key: UniqueKey())),
+    );
+    expect(find.text('Gereken CII (2026)'), findsOneWidget);
+    await tester.tap(find.text('2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2027').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 / 30 gün'), findsOneWidget);
+  });
+
+  testWidgets('Analizde yazılanlar sekme değişince kalır', (tester) async {
+    usePhoneScreen(tester);
+    useBulkCarrier();
+    UserSession().saveRecord(dayOf(DateTime(2026, 5, 1), 30, 320));
+    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
+    Future<void> tab(String name) async {
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    await tab('Analiz');
+    expect(find.text('Son kaydın değerlerine dön'), findsNothing);
+    await tester.enterText(find.byType(TextField).at(0), '1500');
+    await tester.enterText(find.byType(TextField).at(1), '140');
+    await tester.tap(find.text('Standart hız'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ekonomik (%10 yavaş)').last);
+    await tester.pumpAndSettle();
+
+    await tab('Raporlar');
+    await tab('Analiz');
+    expect(find.text('1500'), findsOneWidget);
+    expect(find.text('140'), findsOneWidget);
+    expect(find.text('Ekonomik (%10 yavaş)'), findsOneWidget);
+
+    await tester.tap(find.text('Son kaydın değerlerine dön'));
+    await tester.pumpAndSettle();
+    expect(find.text('320'), findsOneWidget);
+    expect(find.text('30'), findsOneWidget);
+    expect(find.text('Son kaydın değerlerine dön'), findsNothing);
+  });
+
+  testWidgets('Örnek gemi yılın hangi günü açılırsa açılsın belge alır', (
+    tester,
+  ) async {
+    for (var day = 0; day < 365; day++) {
+      final now = DateTime(2027, 1, 1 + day);
+      loadDemoSession(now: now);
+      final session = UserSession();
+      expect(
+        canIssueCertificate(session.yearSummary(session.mainYear)),
+        isTrue,
+        reason: '$now',
+      );
     }
   });
 
@@ -522,15 +577,14 @@ void main() {
     UserSession()
       ..imoNumber = '9074729'
       ..shipName = 'Karadeniz Yıldızı ŞĞİÜÖÇ şğıüöç'
-      ..shipType = ShipType.roRoPassenger
-      ..fuelType = FuelType.methanol
-      ..capacity = 20000
-      ..dailyFuelTons = 30
-      ..dailyDistanceNm = 400;
-    final cii = UserSession().dailyCii(2027)!;
+      ..shipType = ShipType.bulkCarrier
+      ..capacity = 60000
+      ..records = recordsOf(2026, 30, 25);
+    final summary = UserSession().yearSummary(2026);
+    final cii = UserSession().yearCii(summary)!;
     final bytes = await tester.runAsync(
       () => buildCertificatePdf(
-        rows: certificateRows(cii, DateTime(2027, 1, 5)),
+        rows: certificateRows(summary, cii, DateTime(2027, 1, 5)),
         cii: cii,
       ),
     );
@@ -663,19 +717,20 @@ void main() {
     await tester.tap(find.text('Örnek veriyle dene'));
     await tester.pumpAndSettle();
     expect(find.text('Örnek Gemi'), findsOneWidget);
-    expect(find.textContaining('Durum:'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), '28');
-    await tester.pump();
-
-    await tester.tap(find.text('Geçmiş'));
-    await tester.pumpAndSettle();
+    expect(find.byType(ClassCard), findsOneWidget);
     expect(find.byType(ScoreChart), findsOneWidget);
-    await tester.tap(find.text('Profil'));
+    await tester.tap(find.text('Bugünün Verisini Gir'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '28');
+    await tester.enterText(find.byType(TextFormField).at(1), '320');
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
     expect(find.text('Hesabı Sil'), findsNothing);
     expect(find.text('Örnekten Çık'), findsOneWidget);
-
-    await tester.tap(find.text('Ana Ekran'));
+    await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hesap Aç'));
     await tester.pumpAndSettle();
@@ -687,24 +742,112 @@ void main() {
     expect(UserSession().records, isEmpty);
   });
 
-  testWidgets('Geri tuşu önce ana ekrana döner; geniş ekranda menü soldadır', (
+  testWidgets('Geri tuşu önce özete döner; geniş ekranda menü soldadır', (
     tester,
   ) async {
     usePhoneScreen(tester);
-    await tester.pumpWidget(
-      const MaterialApp(home: HomeShell(imoNumber: '9074729')),
-    );
+    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
     expect(find.byType(NavigationBar), findsOneWidget);
-    await tester.tap(find.text('Geçmiş'));
+    await tester.tap(find.text('Kayıtlar'));
     await tester.pumpAndSettle();
-    expect(find.byType(HistoryScreen), findsOneWidget);
+    expect(find.byType(RecordsScreen), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(find.byType(SummaryScreen), findsOneWidget);
 
     tester.view.physicalSize = const Size(1280, 800);
     await tester.pumpAndSettle();
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('Raporlar sekmesi bütün PDF yollarını gösterir', (tester) async {
+    usePhoneScreen(tester);
+    useBulkCarrier();
+    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
+    await tester.tap(find.text('Raporlar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kayıt bulunmuyor'), findsNWidgets(2));
+    expect(find.text('0 / 30 gün tamamlandı'), findsOneWidget);
+
+    UserSession().records = recordsOf(2026, 12, 25);
+    await tester.pumpWidget(MaterialApp(home: ReportsScreen(key: UniqueKey())));
+    for (final label in ['Günlük Raporu İndir', 'Yıllık Raporu İndir']) {
+      final button = tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text(label),
+          matching: find.bySubtype<FilledButton>(),
+        ),
+      );
+      expect(button.onPressed, isNotNull); // İlk günden itibaren açık
+    }
+    expect(find.text('12 / 30 gün tamamlandı'), findsOneWidget);
+    await tester.ensureVisible(find.text('Listeyi Aç'));
+    await tester.tap(find.text('Listeyi Aç'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Eğitim kayıtları güncel'));
+    await tester.tap(find.text('Eğitim kayıtları güncel'));
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 9 madde işaretli'), findsOneWidget);
+
+    UserSession().records = recordsOf(2026, 30, 25);
+    await tester.pumpWidget(MaterialApp(home: ReportsScreen(key: UniqueKey())));
+    expect(find.text('Hazır: 2026, sınıf B'), findsOneWidget);
+  });
+
+  testWidgets('Günlük ve yıllık rapor PDF olarak üretilir', (tester) async {
+    addTearDown(() => appLanguage.value = AppLanguage.tr);
+    for (final language in AppLanguage.values) {
+      appLanguage.value = language;
+      loadDemoSession(now: DateTime(2027, 1, 20));
+      final session = UserSession()..shipName = 'Karadeniz Yıldızı';
+      final inPort = session.records.firstWhere((record) => record.inPort);
+      final sea = session.lastSeaRecord!;
+      for (final (name, build) in [
+        ('gunluk', () => buildDailyReportPdf(sea)),
+        ('liman', () => buildDailyReportPdf(inPort)),
+        ('yillik', () => buildAnnualReportPdf(session.yearSummary(2026))),
+        ('tekgun', () => buildAnnualReportPdf(YearSummary(2026, [sea]))),
+      ]) {
+        final bytes = await tester.runAsync(build);
+        expect(String.fromCharCodes(bytes!.take(4)), '%PDF', reason: name);
+        final folder = Platform.environment['PDF_FOLDER'];
+        if (folder != null) {
+          File('$folder/${name}_${language.name}.pdf').writeAsBytesSync(bytes);
+        }
+      }
+    }
+  });
+
+  testWidgets('Gemi adındaki sıra dışı karakterler PDF üretimini bozmaz', (
+    tester,
+  ) async {
+    useBulkCarrier();
+    UserSession()
+      ..shipName = 'Şğ 🚢🌊 −-–— ·∙• ΩΩ ﬁ ≤≥ ÷ \u00a0 漢字 é'
+      ..records = recordsOf(2026, 30, 25);
+    final session = UserSession();
+    final summary = session.yearSummary(2026);
+    final cii = session.yearCii(summary)!;
+    for (final build in [
+      () => buildDailyReportPdf(session.records.first),
+      () => buildAnnualReportPdf(summary),
+      () => buildCertificatePdf(
+        rows: certificateRows(summary, cii, DateTime(2027, 1, 5)),
+        cii: cii,
+      ),
+      () => buildRiskReportPdf(
+        shipName: session.shipName!,
+        imoNumber: '9074729',
+        checked: {},
+        date: DateTime(2027, 1, 5),
+      ),
+    ]) {
+      final bytes = await tester.runAsync(build);
+      expect(String.fromCharCodes(bytes!.take(4)), '%PDF');
+    }
+    expect(pdfText('Şğ 🚢'), 'Şğ ?');
   });
 }

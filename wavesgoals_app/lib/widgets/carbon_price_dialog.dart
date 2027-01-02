@@ -59,8 +59,8 @@ class _CarbonPriceDialogState extends State<_CarbonPriceDialog> {
           errorText: _error,
           errorMaxLines: 2,
           helperText: context.tr(
-            'EU ETS izinlerinin piyasa fiyatı her gün değişir. Başlangıç değeri ${formatNumber(defaultCarbonPrice)} €.',
-            'The market price of EU ETS allowances changes daily. The default is €${formatNumber(defaultCarbonPrice)}.',
+            'Varsayılan: ${formatNumber(defaultCarbonPrice)} €',
+            'Default: €${formatNumber(defaultCarbonPrice)}',
           ),
           helperMaxLines: 4,
         ),

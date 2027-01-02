@@ -7,27 +7,27 @@ import 'package:wavesgoals/models/daily_record.dart';
 import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/calculator_screen.dart';
 import 'package:wavesgoals/screens/certificate_screen.dart';
-import 'package:wavesgoals/screens/dashboard_screen.dart';
-import 'package:wavesgoals/screens/history_screen.dart';
+import 'package:wavesgoals/screens/records_screen.dart';
+import 'package:wavesgoals/screens/reports_screen.dart';
 import 'package:wavesgoals/screens/home_shell.dart';
 import 'package:wavesgoals/screens/insurance_risk_screen.dart';
 import 'package:wavesgoals/screens/login_screen.dart';
-import 'package:wavesgoals/screens/onboarding_screen.dart';
 import 'package:wavesgoals/screens/port_incentives_screen.dart';
 import 'package:wavesgoals/screens/profile_screen.dart';
 import 'package:wavesgoals/screens/register_screen.dart';
 import 'package:wavesgoals/screens/ship_details_screen.dart';
 import 'package:wavesgoals/services/emissions.dart';
 import 'package:wavesgoals/theme.dart';
+import 'package:wavesgoals/widgets/app_card.dart';
 import 'package:wavesgoals/widgets/language_button.dart';
 
 const _screens = <String, Widget>{
   'Giriş': LoginScreen(),
   'Kayıt': RegisterScreen(),
-  'Kişiselleştirme': OnboardingScreen(imoNumber: '9074729'),
-  'Ana ekran': HomeShell(imoNumber: '9074729'),
-  'Geçmiş': HistoryScreen(),
-  'Sefer analizi': CalculatorScreen(fuelTons: 2500, distanceNm: 12000),
+  'Ana ekran': HomeShell(),
+  'Kayıtlar': RecordsScreen(),
+  'Raporlar': ReportsScreen(),
+  'Sefer analizi': CalculatorScreen(),
   'Limanlar': PortIncentivesScreen(),
   'Güvenlik': InsuranceRiskScreen(),
   'Belge': CertificateScreen(),
@@ -71,9 +71,6 @@ void main() {
               ..shipType = ShipType.roRoPassenger
               ..fuelType = FuelType.mgo
               ..capacity = 160000
-              ..dailyFuelTons = 100
-              ..dailyDistanceNm = 400
-              ..level = DetailLevel.detailed
               ..records = [
                 for (final (day, distance) in [
                   (1, 380.0),
@@ -90,11 +87,21 @@ void main() {
               ];
 
             await tester.pumpWidget(MaterialApp(theme: appTheme, home: screen));
-            if (screen is HomeShell) {
-              await tester.enterText(find.byType(TextField).at(0), '250,5');
-              await tester.enterText(find.byType(TextField).at(1), '320');
-            }
             await tester.pumpAndSettle();
+            // Kapalı gelen ayrıntılar da sığmalı.
+            for (final details
+                in find.byType(DetailsCard).evaluate().toList()) {
+              await tester.ensureVisible(find.byWidget(details.widget));
+              await tester.pumpAndSettle();
+              await tester.tap(
+                find.descendant(
+                  of: find.byWidget(details.widget),
+                  matching: find.byType(ListTile),
+                ),
+                warnIfMissed: false,
+              );
+              await tester.pumpAndSettle();
+            }
             if (language == AppLanguage.en) _expectNoTurkish();
           },
         );
@@ -110,25 +117,23 @@ void main() {
       ..fuelType = FuelType.hfo
       ..capacity = 60000;
     await tester.pumpWidget(
-      LanguageScope(
-        child: const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
-      ),
+      LanguageScope(child: const MaterialApp(home: CalculatorScreen())),
     );
-    await tester.enterText(find.byType(TextField).at(0), '400,5');
-    await tester.enterText(find.byType(TextField).at(1), '1.000');
+    await tester.enterText(find.byType(TextField).at(0), '12.000');
+    await tester.enterText(find.byType(TextField).at(1), '1.000,5');
     await tester.pump();
-    expect(find.text('1.247,2 ton'), findsOneWidget);
+    expect(find.text('3.115,6 ton'), findsOneWidget);
 
     await tester.tap(find.byType(LanguageButton));
     await tester.pumpAndSettle();
-    expect(find.text('400.5'), findsOneWidget);
-    expect(find.text('1000'), findsOneWidget);
-    expect(find.text('1,247.2 t'), findsOneWidget);
+    expect(find.text('12000'), findsOneWidget);
+    expect(find.text('1000.5'), findsOneWidget);
+    expect(find.text('3,115.6 t'), findsOneWidget);
 
     await tester.tap(find.byType(LanguageButton));
     await tester.pumpAndSettle();
-    expect(find.text('400,5'), findsOneWidget);
-    expect(find.text('1.247,2 ton'), findsOneWidget);
+    expect(find.text('1000,5'), findsOneWidget);
+    expect(find.text('3.115,6 ton'), findsOneWidget);
   });
 }
 

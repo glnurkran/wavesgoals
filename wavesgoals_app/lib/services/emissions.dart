@@ -2,7 +2,7 @@ import 'dart:math';
 
 import '../l10n/app_language.dart';
 
-/// Emisyon, CII ve EU ETS hesapları. Dashboard ve Analitik ekranları aynı
+/// Emisyon, CII ve EU ETS hesapları. Bütün ekranlar ve raporlar aynı
 /// fonksiyonları kullanır; aynı girdiler her yerde aynı sonucu verir.
 ///
 /// Kaynaklar:

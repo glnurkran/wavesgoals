@@ -70,15 +70,6 @@ class _InsuranceRiskScreenState extends State<InsuranceRiskScreen> {
                   color: accentText,
                 ),
               ),
-              Text(
-                context.tr(
-                  "Gemide gerçekten tamamlanan maddeleri işaretleyin. Sonuç sizin "
-                      "beyanınıza dayanır, sigorta değerlendirmesi değildir.",
-                  "Tick only the items actually completed on board. The result is based on your own declaration and is not an insurance assessment.",
-                ),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: mutedText),
-              ),
               const SizedBox(height: 20),
               for (final MapEntry(key: title, value: items)
                   in riskChecklist.entries)
@@ -93,14 +84,6 @@ class _InsuranceRiskScreenState extends State<InsuranceRiskScreen> {
                 buildPdf: _buildReport,
               ),
               const SizedBox(height: 8),
-              Text(
-                context.tr(
-                  "Uygulama raporu kimseye göndermez; kiminle paylaşacağınıza siz karar verirsiniz.",
-                  "The app does not send the report to anyone; you decide who to share it with.",
-                ),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: mutedText),
-              ),
             ],
           ),
         ),
