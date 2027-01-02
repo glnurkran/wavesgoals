@@ -4,11 +4,12 @@ import '../l10n/app_language.dart';
 import 'calculator_screen.dart';
 import 'records_screen.dart';
 import 'reports_screen.dart';
+import 'scenarios_screen.dart';
 import 'summary_screen.dart';
 
-enum HomeTab { summary, records, analysis, reports }
+enum HomeTab { summary, records, analysis, scenarios, reports }
 
-/// Giriş yapılınca açılan çatı: her biri tek iş yapan dört sekme.
+/// Giriş yapılınca açılan çatı: her biri tek iş yapan sekmeler.
 /// Telefonda menü altta, geniş ekranda soldadır.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -39,6 +40,7 @@ class HomeShellState extends State<HomeShell> {
       HomeTab.summary => const SummaryScreen(),
       HomeTab.records => const RecordsScreen(),
       HomeTab.analysis => CalculatorScreen(draft: _voyageDraft),
+      HomeTab.scenarios => const ScenariosScreen(),
       HomeTab.reports => const ReportsScreen(),
     },
   );
@@ -57,6 +59,7 @@ class HomeShellState extends State<HomeShell> {
         Icons.compare_arrows,
         context.tr('Analiz', 'Analysis'),
       ),
+      (Icons.flag_outlined, Icons.flag, context.tr('Senaryo', 'Scenarios')),
       (
         Icons.picture_as_pdf_outlined,
         Icons.picture_as_pdf,
