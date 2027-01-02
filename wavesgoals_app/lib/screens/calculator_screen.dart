@@ -9,6 +9,7 @@ import '../widgets/content_width.dart';
 import '../widgets/app_card.dart';
 import '../widgets/efficiency_tips.dart';
 import '../widgets/home_app_bar.dart';
+import '../widgets/method_card.dart';
 import '../widgets/number_controller.dart';
 import '../theme.dart';
 
@@ -95,7 +96,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             distanceNm: distance,
             year: DateTime.now().year,
           );
-    final cii = rawCii != null && rawCii.plausible ? rawCii : null;
+    // Tutarsız veriyle sonuç da gösterilmez; yalnızca uyarı çıkar.
+    final inconsistent = rawCii != null && !rawCii.plausible;
+    final cii = inconsistent ? null : rawCii;
 
     return Scaffold(
       appBar: HomeAppBar(context.tr('Sefer Analizi', 'Voyage Analysis')),
@@ -175,7 +178,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   ),
                 ),
               const SizedBox(height: 15),
-              if (rawCii != null && cii == null)
+              if (inconsistent)
                 _buildAlertPanel(
                   context.tr(
                     "Yakıt ve mesafe birbiriyle uyumlu görünmüyor, değerleri kontrol edin.",
@@ -190,11 +193,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   ),
                 ),
               const SizedBox(height: 10),
-              if (hasShip && plannedTons != null) ...[
+              if (inconsistent)
+                const SizedBox.shrink()
+              else if (hasShip && plannedTons != null) ...[
                 _buildAnalysisPanel(shipType, fuel, fuelTons!, cii),
                 const SizedBox(height: 20),
                 _buildFuelComparison(fuel, plannedTons),
-                if (cii != null) ...[
+                // Öneriler standart hızdan başlar; başka hız seçiliyken
+                // yavaşlama iki kez sayılırdı.
+                if (cii != null && _strategy == SpeedStrategy.standard) ...[
                   const SizedBox(height: 20),
                   EfficiencyTips(
                     cii: cii,
@@ -220,6 +227,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 ),
 
               const SizedBox(height: 20),
+              if (fuel != null) ...[
+                MethodCard(fuel: fuel, scope: _scope),
+                const SizedBox(height: 16),
+              ],
               AppCard(
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,

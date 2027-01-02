@@ -407,6 +407,34 @@ void main() {
     expect(find.textContaining('puan)'), findsNothing);
   });
 
+  testWidgets('Hesaplama esasları seçili yakıtı ve kapsamı yazar', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    useBulkCarrier();
+    final draft = VoyageDraft()
+      ..edited = true
+      ..scope = VoyageScope.toOrFromEu
+      ..distanceNm = 310
+      ..fuelTons = 25415;
+    await tester.pumpWidget(MaterialApp(home: CalculatorScreen(draft: draft)));
+    // Tutarsız veride yalnızca uyarı vardır, sonuç yoktur.
+    expect(find.textContaining('uyumlu görünmüyor'), findsOneWidget);
+    expect(find.text('Sefer sonuçları'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).at(1), '23');
+    await tester.pump();
+    expect(find.text('Sefer sonuçları'), findsOneWidget);
+    expect(find.text('3.092 €'), findsOneWidget); // 23 · 3,1631 · %50 · 85
+    await tester.ensureVisible(find.text('Hesaplama esasları'));
+    await tester.tap(find.text('Hesaplama esasları'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 ton HFO = 3,114 ton CO₂'), findsOneWidget);
+    expect(find.textContaining('AB ile AB dışı arası: %50; '), findsOneWidget);
+    expect(find.text('Resmi kural'), findsNWidgets(3));
+    expect(find.text('Kabul'), findsNWidgets(3));
+  });
+
   testWidgets('Küçük feribota EU ETS maliyeti yazılmaz', (tester) async {
     usePhoneScreen(tester);
     UserSession()
