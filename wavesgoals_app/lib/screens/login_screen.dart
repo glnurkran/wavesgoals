@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'register_screen.dart';
 import 'home_shell.dart';
 import '../l10n/app_language.dart';
-import '../models/user_session.dart';
 import '../services/account_store.dart';
 import '../services/demo_data.dart';
 import '../utils/validators.dart';
@@ -50,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
     TextInput.finishAutofillContext();
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => HomeShell(imoNumber: imo)),
+      MaterialPageRoute(builder: (_) => const HomeShell()),
     );
   }
 
@@ -59,9 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
     loadDemoSession();
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (_) => HomeShell(imoNumber: UserSession().imoNumber!),
-      ),
+      MaterialPageRoute(builder: (_) => const HomeShell()),
     );
   }
 

@@ -3,19 +3,43 @@ import 'package:flutter/material.dart';
 import '../l10n/app_language.dart';
 import '../models/daily_record.dart';
 import '../models/user_session.dart';
+import '../services/account_store.dart';
 import '../services/emissions.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import 'number_controller.dart';
 
-/// Günlük kayıt ekler veya düzenler; vazgeçilirse null döner.
+/// Günlük kayıt ekler veya düzenler, hesaba yazar ve bildirir. Vazgeçilirse
+/// null döner.
 Future<DailyRecord?> showRecordDialog(
   BuildContext context, {
   DailyRecord? record,
-}) => showDialog<DailyRecord>(
-  context: context,
-  builder: (_) => _RecordDialog(record: record),
-);
+}) async {
+  final saved = await showDialog<DailyRecord>(
+    context: context,
+    builder: (_) => _RecordDialog(record: record),
+  );
+  if (saved == null) return null;
+  final session = UserSession();
+  if (record != null) session.removeRecord(record.date);
+  session.saveRecord(saved);
+  AccountStore.save();
+  if (context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(
+              '${formatDate(saved.date)} kaydedildi.',
+              '${formatDate(saved.date)} saved.',
+            ),
+          ),
+        ),
+      );
+  }
+  return saved;
+}
 
 class _RecordDialog extends StatefulWidget {
   final DailyRecord? record;
@@ -27,9 +51,13 @@ class _RecordDialog extends StatefulWidget {
 
 class _RecordDialogState extends State<_RecordDialog> {
   final _formKey = GlobalKey<FormState>();
-  late final _fuelController = NumberController(widget.record?.fuelTons);
+  late final _fuelController = NumberController(
+    widget.record?.fuelTons ?? _firstValue(UserSession().dailyFuelTons),
+  );
   late final _distanceController = NumberController(
-    widget.record == null || widget.record!.inPort
+    widget.record == null
+        ? _firstValue(UserSession().dailyDistanceNm)
+        : widget.record!.inPort
         ? null
         : widget.record!.distanceNm,
   );
@@ -44,6 +72,39 @@ class _RecordDialogState extends State<_RecordDialog> {
     _fuelController.dispose();
     _distanceController.dispose();
     super.dispose();
+  }
+
+  double? _firstValue(double? value) =>
+      UserSession().records.isEmpty ? value : null;
+
+  /// Kaydetmeden önce yazılan değerlerin sonucunu gösterir.
+  Widget _buildPreview() {
+    final fuelTons = _fuelController.number;
+    final distance = _inPort ? 0.0 : _distanceController.number;
+    if (fuelTons == null || distance == null) return const SizedBox.shrink();
+    final record = DailyRecord(
+      date: _date,
+      fuel: _fuel,
+      engine: widget.record?.engine ?? UserSession().lngEngine,
+      fuelTons: fuelTons,
+      distanceNm: distance,
+    );
+    final cii = UserSession().recordCii(record);
+    final co2 = formatNumber(record.co2, decimals: 1);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Text(
+        [
+          context.tr('$co2 ton CO₂', '$co2 t CO₂'),
+          if (cii != null && cii.plausible)
+            context.tr(
+              '${cii.score} puan (${cii.grade.label})',
+              '${cii.score} points (${cii.grade.label})',
+            ),
+        ].join(' · '),
+        style: const TextStyle(fontWeight: FontWeight.bold, color: accentText),
+      ),
+    );
   }
 
   Future<void> _pickDate() async {
@@ -146,6 +207,7 @@ class _RecordDialogState extends State<_RecordDialog> {
             ),
             TextFormField(
               controller: _fuelController,
+              onChanged: (_) => setState(() {}),
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -159,6 +221,7 @@ class _RecordDialogState extends State<_RecordDialog> {
             if (!_inPort)
               TextFormField(
                 controller: _distanceController,
+                onChanged: (_) => setState(() {}),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -180,6 +243,7 @@ class _RecordDialogState extends State<_RecordDialog> {
                 context.tr('Gemi bütün gün limandaydı', 'In port all day'),
               ),
             ),
+            _buildPreview(),
             if (_error != null)
               Text(_error!, style: const TextStyle(color: dangerText)),
           ],

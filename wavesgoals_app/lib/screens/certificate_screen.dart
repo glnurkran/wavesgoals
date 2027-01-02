@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
+import '../models/daily_record.dart';
 import '../models/user_session.dart';
 import '../services/certificate_pdf.dart';
 import '../services/emissions.dart';
@@ -9,15 +10,27 @@ import '../utils/format.dart';
 import '../widgets/content_width.dart';
 import '../widgets/pdf_button.dart';
 
-/// Ana ekrana girilen günlük verinin skorunu belgeler. C sınıfı ve üzeri,
-/// yani gereken CII değerini karşılayan gemiler PDF alabilir.
-class CertificateScreen extends StatelessWidget {
+/// Bir yılın kayıtlarından hesaplanan skoru belgeler. Yeterli günü olan ve
+/// gereken CII'yi karşılayan (C ve üzeri) gemiler PDF alabilir.
+class CertificateScreen extends StatefulWidget {
   const CertificateScreen({super.key});
 
   @override
+  State<CertificateScreen> createState() => _CertificateScreenState();
+}
+
+class _CertificateScreenState extends State<CertificateScreen> {
+  int? _year;
+
+  @override
   Widget build(BuildContext context) {
-    final cii = UserSession().dailyCii(DateTime.now().year);
-    final eligible = cii != null && cii.grade.compliant;
+    final session = UserSession();
+    final years = session.recordYears;
+    final year = _year ?? session.mainYear;
+    final summary = session.yearSummary(year);
+    final days = summary.records.length;
+    final cii = session.yearCii(summary);
+    final eligible = canIssueCertificate(summary);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F9),
@@ -30,18 +43,35 @@ class CertificateScreen extends StatelessWidget {
           maxWidth: 560,
           child: Column(
             children: [
-              _buildPreview(context, cii, eligible),
+              if (years.length > 1)
+                Row(
+                  children: [
+                    Text(context.tr('Yıl', 'Year')),
+                    const SizedBox(width: 12),
+                    DropdownButton<int>(
+                      value: year,
+                      items: [
+                        for (final value in years)
+                          DropdownMenuItem(value: value, child: Text('$value')),
+                      ],
+                      onChanged: (value) => setState(() => _year = value),
+                    ),
+                  ],
+                ),
+              _buildPreview(context, summary, cii, eligible),
               const SizedBox(height: 25),
               if (!eligible) ...[
                 Text(
-                  cii == null
+                  days < minCertificateDays
                       ? context.tr(
-                          "Skor henüz hesaplanmadı. Ana ekranda gemi bilgilerini, yakıtı ve mesafeyi girin.",
-                          "No score yet. Enter the ship details, fuel and distance on the home screen.",
+                          '$days / $minCertificateDays gün tamamlandı',
+                          '$days / $minCertificateDays days completed',
                         )
+                      : cii == null
+                      ? missingClassReason(summary)
                       : context.tr(
-                          "Belge için en az ${CiiGrade.c.minScore} puan (C sınıfı) gerekir.",
-                          "The certificate requires at least ${CiiGrade.c.minScore} points (class C).",
+                          'Yıllık sınıf C veya üzeri olmalıdır.',
+                          'The annual class must be C or above.',
                         ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: mutedText),
@@ -50,8 +80,8 @@ class CertificateScreen extends StatelessWidget {
               ],
               Text(
                 context.tr(
-                  "Sizin girdiğiniz bir günlük veriye dayanır; resmi bir uyum belgesi değildir.",
-                  "Based on one day of data you entered; not an official compliance document.",
+                  'Resmi uyum belgesi değildir.',
+                  'Not an official compliance document.',
                 ),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 12, color: mutedText),
@@ -65,8 +95,8 @@ class CertificateScreen extends StatelessWidget {
                 ),
                 buildPdf: eligible
                     ? () => buildCertificatePdf(
-                        rows: certificateRows(cii, DateTime.now()),
-                        cii: cii,
+                        rows: certificateRows(summary, cii, DateTime.now()),
+                        cii: cii!,
                       )
                     : null,
               ),
@@ -77,7 +107,12 @@ class CertificateScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPreview(BuildContext context, CiiResult? cii, bool eligible) {
+  Widget _buildPreview(
+    BuildContext context,
+    YearSummary summary,
+    CiiResult? cii,
+    bool eligible,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 30),
@@ -139,7 +174,11 @@ class CertificateScreen extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             child: Divider(height: 1),
           ),
-          for (final (label, value) in certificateRows(cii, DateTime.now()))
+          for (final (label, value) in certificateRows(
+            summary,
+            cii,
+            DateTime.now(),
+          ))
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
               child: Row(
@@ -169,13 +208,15 @@ class CertificateScreen extends StatelessWidget {
 }
 
 /// Belgede ekranda ve PDF'te aynı sırayla yazan bilgiler.
-List<(String, String)> certificateRows(CiiResult? cii, DateTime date) {
+List<(String, String)> certificateRows(
+  YearSummary summary,
+  CiiResult? cii,
+  DateTime issued,
+) {
   final session = UserSession();
   final type = session.shipType;
-  final fuel = session.fuelType;
   final capacity = session.capacity;
-  final fuelTons = session.dailyFuelTons;
-  final distance = session.dailyDistanceNm;
+  final records = summary.records;
   final none = tr('Belirtilmedi', 'Not specified');
   final ton = tr('ton', 't');
 
@@ -188,26 +229,42 @@ List<(String, String)> certificateRows(CiiResult? cii, DateTime date) {
         tr('Kapasite', 'Capacity'),
         '${formatNumber(capacity)} ${type?.capacityUnit ?? ''}'.trim(),
       ),
-    if (fuel != null && fuelTons != null)
+    if (records.isNotEmpty) ...[
       (
-        tr('Günlük yakıt', 'Daily fuel'),
-        '${formatNumber(fuelTons, decimals: 1)} $ton ${fuel.name}',
+        tr('Dönem', 'Period'),
+        '${formatDate(records.first.date)} – ${formatDate(records.last.date)}',
       ),
-    if (distance != null)
       (
-        tr('Günlük mesafe', 'Daily distance'),
-        '${formatNumber(distance)} ${tr('deniz mili', 'nm')}',
+        tr('Kayıtlı gün', 'Days recorded'),
+        tr(
+          '${records.length} (${summary.portDays} limanda)',
+          '${records.length} (${summary.portDays} in port)',
+        ),
       ),
+      (
+        tr('Yakıt', 'Fuel'),
+        '${formatNumber(summary.fuelTons, decimals: 1)} $ton '
+            '(${{for (final record in records) record.fuel.name}.join(', ')})',
+      ),
+      (
+        tr('Mesafe', 'Distance'),
+        '${formatNumber(summary.distanceNm)} ${tr('deniz mili', 'nm')}',
+      ),
+      (
+        tr('CO₂ emisyonu', 'CO₂ emissions'),
+        '${formatNumber(summary.co2, decimals: 1)} $ton',
+      ),
+    ],
     if (cii != null) ...[
       (
         tr('Geminin CII değeri', 'Attained CII'),
         formatNumber(cii.attained, decimals: 2),
       ),
       (
-        tr('Gereken CII (${date.year})', 'Required CII (${date.year})'),
+        tr('Gereken CII (${summary.year})', 'Required CII (${summary.year})'),
         formatNumber(cii.required, decimals: 2),
       ),
     ],
-    (tr('Düzenleme tarihi', 'Issued on'), formatDate(date)),
+    (tr('Düzenleme tarihi', 'Issued on'), formatDate(issued)),
   ];
 }

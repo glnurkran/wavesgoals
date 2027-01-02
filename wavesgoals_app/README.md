@@ -47,15 +47,14 @@ sigorta ve sertifikasyon süreçleriyle ilişkilendirir.
 | Giriş | `lib/screens/login_screen.dart` | IMO numarası ve şifre; "Örnek veriyle dene" hesap açmadan, kaydedilmeyen örnek bir gemiyle gezdirir. |
 | Kayıt | `lib/screens/register_screen.dart` | IMO (kontrol basamağı doğrulanır), e-posta, gemi adı, gemi tipi, kapasite ve yakıt türü ile kayıt. |
 | Gemi Bilgileri | `lib/screens/ship_details_screen.dart` | Skor için gereken gemi bilgilerini girme ve düzenleme. |
-| Kişiselleştirme | `lib/screens/onboarding_screen.dart` | Ana ekranın ayrıntı düzeyi: Sade (skor, emisyon, maliyet, öneri), Dengeli (+ A–E çizelgesi), Detaylı (+ hesap adımları ve regülasyon). Profilden değiştirilir. |
-| Ana menü | `lib/screens/home_shell.dart` | Ana Ekran, Analiz, Geçmiş ve Profil sekmeleri; telefonda altta, geniş ekranda solda. |
-| Dashboard | `lib/screens/dashboard_screen.dart` | Günlük yakıt ve mesafeden CO₂ emisyonu, EU ETS maliyeti, CII sınıfı ve MIS skoru hesaplar; verimlilik önerileri, deniz yaşamı farkındalığı ve regülasyon özeti. |
-| Geçmiş ve Yıllık CII | `lib/screens/history_screen.dart` | Günlük kayıtlar (ekle, düzenle, sil), skor grafiği, yıl toplamları ve kayıtlardan hesaplanan yıllık CII sınıfı. |
-| Stratejik Analiz | `lib/screens/calculator_screen.dart` | Mesafe, yakıt, hız stratejisi ve sefer kapsamına göre emisyon, EU ETS maliyeti, CII sınıfı ve standart hıza göre fark; yakıt türlerinin eşit enerjide kıyası. |
-| Yakıt Güvenliği Listesi | `lib/screens/insurance_risk_screen.dart` | Kullanıcının işaretlediği güvenlik maddelerinden tamamlanma oranı ve paylaşılabilir PDF raporu. |
-| Yeşil Liman Programları | `lib/screens/port_incentives_screen.dart` | Rotterdam (ESI) ve Singapur (Green Port Programme) indirimlerinin resmi koşulları ve bağlantıları; kayıtlı yakıta uyan Singapur satırı. |
-| Skor Belgesi | `lib/screens/certificate_screen.dart` | Sınıf, skor, tarih ve hesapta kullanılan verilerle PDF belge; en az C sınıfı gerekir (`pdf` + `printing`). |
-| Profil | `lib/screens/profile_screen.dart` | Oturumdaki gemi bilgileri ve çıkış. |
+| Özet | `lib/screens/summary_screen.dart` | Yıllık sınıf, yakıt, CO₂ ve EU ETS toplamı, son 30 günün grafiği, bir öneri; hesap adımları ve kurallar kapalı gelir. |
+| Kayıtlar | `lib/screens/records_screen.dart` | Günlük yakıt ve mesafe: ekle, düzenle, sil. |
+| Analiz | `lib/screens/calculator_screen.dart` | Mesafe, yakıt, hız ve sefer kapsamına göre emisyon, maliyet ve sınıf; yakıt kıyası ve öneriler. |
+| Raporlar | `lib/screens/reports_screen.dart` | Bütün PDF'ler: günlük rapor, yıllık rapor, skor belgesi, yakıt güvenliği raporu. |
+| Skor Belgesi | `lib/screens/certificate_screen.dart` | Bir yılın kayıtlarından sınıf ve skor; en az 30 günlük kayıt ve C sınıfı gerekir. |
+| Yakıt Güvenliği Listesi | `lib/screens/insurance_risk_screen.dart` | 9 maddelik öz değerlendirme ve PDF'i. |
+| Yeşil Liman Programları | `lib/screens/port_incentives_screen.dart` | Rotterdam (ESI) ve Singapur indirimlerinin resmi koşulları; Analiz'den açılır. |
+| Profil | `lib/screens/profile_screen.dart` | Gemi bilgileri, karbon fiyatı, gizlilik metinleri, çıkış ve hesap silme. |
 
 ### Dil desteği
 
@@ -66,7 +65,7 @@ dilde ve farklı ekran boyutlarında açar; taşma veya çevrilmemiş metin vars
 
 ### Hesaplama yöntemi (`lib/services/emissions.dart`)
 
-Dashboard ve Stratejik Analiz aynı fonksiyonları kullanır.
+Bütün sekmeler ve raporlar aynı fonksiyonları kullanır.
 
 - CO₂ (ton) = yakıt × katsayı. HFO 3,114, MGO/MDO 3,206, LNG 2,750, metanol 1,375.
 - Gerçekleşen CII = CO₂ (g) / (kapasite × deniz mili). Kapasite DWT, ro-ro ve yolcu gemilerinde GT'dir.
@@ -107,7 +106,7 @@ AB Komisyonu [EU ETS denizcilik SSS](https://climate.ec.europa.eu/areas-action/t
 
 | Bileşen | Durum |
 |---|---|
-| Arayüz akışı (Splash → Giriş/Kayıt → Dashboard → modüller) | ✅ Çalışıyor |
+| Arayüz akışı (Splash → Giriş/Kayıt → Özet → sekmeler) | ✅ Çalışıyor |
 | MIS, CO₂ ve EU ETS hesapları | ✅ Çalışıyor (IMO katsayılarıyla, günlük veriden tahmin; karbon fiyatı varsayımdır) |
 | PDF sertifika üretimi ve paylaşımı | ✅ Çalışıyor |
 | Kimlik doğrulama | ✅ Cihazda: şifre PBKDF2 özetiyle kontrol edilir, oturum açık kalır. ⚠️ Sunucu yok; hesap başka cihazdan açılamaz, unutulan şifre sıfırlanamaz |

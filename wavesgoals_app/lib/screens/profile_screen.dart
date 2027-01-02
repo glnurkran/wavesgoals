@@ -9,6 +9,7 @@ import '../widgets/carbon_price_dialog.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/content_width.dart';
 import '../widgets/language_button.dart';
+import '../widgets/legal_section.dart';
 import '../theme.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -150,26 +151,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     _bilgiSatiri(
-                      context.tr("Bilgi Düzeyi", "Detail Level"),
-                      "",
-                      Icons.school_outlined,
-                      trailing: DropdownButton<DetailLevel>(
-                        value: session.level ?? DetailLevel.balanced,
-                        underline: const SizedBox.shrink(),
-                        items: [
-                          for (final level in DetailLevel.values)
-                            DropdownMenuItem(
-                              value: level,
-                              child: Text(level.label),
-                            ),
-                        ],
-                        onChanged: (level) {
-                          setState(() => session.level = level);
-                          AccountStore.save();
-                        },
-                      ),
-                    ),
-                    _bilgiSatiri(
                       context.tr("Karbon Fiyatı", "Carbon Price"),
                       "",
                       Icons.euro,
@@ -183,19 +164,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                       ),
-                    ),
-                    _bilgiSatiri(
-                      context.tr("Verileriniz", "Your data"),
-                      session.isDemo
-                          ? context.tr(
-                              "Örnek veri, kaydedilmez",
-                              "Sample data, not saved",
-                            )
-                          : context.tr(
-                              "Bu cihazda saklanıyor",
-                              "Stored on this device",
-                            ),
-                      Icons.info_outline,
                     ),
                   ],
                 ),
@@ -234,6 +202,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   style: const TextStyle(color: mutedText),
                 ),
               ),
+            const SizedBox(height: 20),
+            const ContentWidth(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: LegalSection(),
+              ),
+            ),
             const SizedBox(height: 20),
           ],
         ),

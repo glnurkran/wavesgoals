@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
+import '../models/daily_record.dart';
 import '../services/emissions.dart';
 import '../theme.dart';
 import '../utils/format.dart';
-
-typedef ScorePoint = ({DateTime date, int score, CiiGrade grade});
+import 'app_card.dart';
 
 /// Günlük skorların zaman içindeki değişimi. Dokunulan veya üzerine gelinen
 /// günün değeri başlığın altında yazar; yatay çizgiler sınıf sınırlarıdır.
@@ -56,12 +56,7 @@ class _ScoreChartState extends State<ScoreChart> {
     final point = points[selected];
     final scores = points.map((point) => point.score).toList()..sort();
 
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

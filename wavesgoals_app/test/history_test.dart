@@ -5,12 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wavesgoals/models/daily_record.dart';
 import 'package:wavesgoals/models/user_session.dart';
-import 'package:wavesgoals/screens/dashboard_screen.dart';
-import 'package:wavesgoals/screens/history_screen.dart';
-import 'package:wavesgoals/screens/home_shell.dart';
+import 'package:wavesgoals/screens/calculator_screen.dart';
+import 'package:wavesgoals/screens/records_screen.dart';
+import 'package:wavesgoals/screens/summary_screen.dart';
 import 'package:wavesgoals/screens/profile_screen.dart';
 import 'package:wavesgoals/services/emissions.dart';
-import 'package:wavesgoals/utils/format.dart';
 import 'package:wavesgoals/widgets/score_chart.dart';
 
 DailyRecord record(
@@ -112,53 +111,11 @@ void main() {
     }
   });
 
-  testWidgets('Bugün kaydedilir, geçmişte görünür ve güncellenir', (
-    tester,
-  ) async {
-    usePhoneScreen(tester);
-    await tester.pumpWidget(
-      const MaterialApp(home: HomeShell(imoNumber: '9074729')),
-    );
-    final save = find.text('Bugünü Kaydet');
-    await tester.tap(save);
-    await tester.pump();
-    expect(UserSession().records, isEmpty); // Değer yokken düğme kapalı
-
-    await tester.enterText(find.byType(TextField).at(0), '0,01');
-    await tester.enterText(find.byType(TextField).at(1), '320');
-    await tester.pump();
-    await tester.tap(save);
-    await tester.pump();
-    expect(UserSession().records, isEmpty); // Tutarsız veri kaydedilmez
-
-    await tester.enterText(find.byType(TextField).at(0), '30');
-    await tester.pump();
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(find.text('Bugün Kaydedildi'), findsOneWidget);
-    expect(find.textContaining('1 gün kayıtlı, yıllık sınıf'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField).at(0), '25');
-    await tester.pump();
-    await tester.tap(find.text('Bugünün Kaydını Güncelle'));
-    await tester.pumpAndSettle();
-    expect(UserSession().records.single.fuelTons, 25);
-
-    await tester.tap(find.text('Geçmiş'));
-    await tester.pumpAndSettle();
-    expect(find.text(formatDate(DateTime.now())), findsOneWidget);
-    expect(
-      find.textContaining('25,0 ton HFO · 320 deniz mili'),
-      findsOneWidget,
-    );
-    expect(find.byType(ScoreChart), findsNothing); // Tek günle grafik olmaz
-  });
-
   testWidgets('Geçmişte kayıt eklenir, düzenlenir, silinir, geri alınır', (
     tester,
   ) async {
     usePhoneScreen(tester);
-    await tester.pumpWidget(const MaterialApp(home: HistoryScreen()));
+    await tester.pumpWidget(const MaterialApp(home: RecordsScreen()));
     expect(find.textContaining('Henüz kayıt yok'), findsOneWidget);
 
     await tester.tap(find.text('Kayıt Ekle'));
@@ -178,7 +135,6 @@ void main() {
     await tester.tap(find.text('Kaydet'));
     await tester.pumpAndSettle();
     expect(find.text('4,0 ton HFO · limanda'), findsOneWidget);
-    expect(find.textContaining('denizde geçen en az bir gün'), findsOneWidget);
 
     await tester.tap(find.text('4,0 ton HFO · limanda'));
     await tester.pumpAndSettle();
@@ -201,7 +157,7 @@ void main() {
       ..saveRecord(record(DateTime(2026, 3, 1), 30, 320))
       ..saveRecord(record(DateTime(2026, 3, 5), 20, 320))
       ..saveRecord(record(DateTime(2026, 3, 6), 4, 0));
-    await tester.pumpWidget(const MaterialApp(home: HistoryScreen()));
+    await tester.pumpWidget(const MaterialApp(home: SummaryScreen()));
     final first = session.recordCii(session.records[0])!;
     final last = session.recordCii(session.records[1])!;
     expect(find.text('05.03.2026: ${last.score} puan (A)'), findsOneWidget);
@@ -229,14 +185,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('100 € / ton'), findsOneWidget);
 
-    UserSession()
-      ..dailyFuelTons = 30
-      ..dailyDistanceNm = 320;
-    await tester.pumpWidget(
-      const MaterialApp(home: DashboardScreen(imoNumber: '9074729')),
-    );
+    UserSession().saveRecord(record(DateTime(2026, 3, 1), 30, 320));
+    await tester.pumpWidget(const MaterialApp(home: SummaryScreen()));
     expect(find.text('9.489 €'), findsOneWidget); // 30 · 3,1631 · 100
-    expect(find.textContaining('C sınıfı için günlük yakıtı'), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(home: CalculatorScreen()));
+    expect(find.textContaining('C sınıfı için yakıtı en az'), findsOneWidget);
     expect(find.textContaining('sınıf D → B olur'), findsOneWidget);
   });
 }

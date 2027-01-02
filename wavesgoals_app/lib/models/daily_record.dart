@@ -1,5 +1,11 @@
 import '../services/emissions.dart';
 
+/// Skor belgesi için bir yılda gereken en az kayıtlı gün. Birkaç iyi günle
+/// belge alınmasın diye konmuş WavesGoals kuralıdır, IMO'nun şartı değildir.
+const int minCertificateDays = 30;
+
+typedef ScorePoint = ({DateTime date, int score, CiiGrade grade});
+
 /// Bir güne ait yakıt ve mesafe. Limanda geçen günlerde mesafe 0'dır; yakıtı
 /// yıllık CII'ye yine de eklenir.
 class DailyRecord {

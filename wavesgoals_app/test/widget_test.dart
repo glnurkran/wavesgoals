@@ -4,8 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wavesgoals/l10n/app_language.dart';
 import 'package:wavesgoals/main.dart';
+import 'package:wavesgoals/models/daily_record.dart';
 import 'package:wavesgoals/models/user_session.dart';
-import 'package:wavesgoals/screens/dashboard_screen.dart';
+import 'package:wavesgoals/screens/summary_screen.dart';
 import 'package:wavesgoals/screens/login_screen.dart';
 import 'package:wavesgoals/services/account_store.dart';
 import 'package:wavesgoals/services/emissions.dart';
@@ -88,7 +89,15 @@ void main() {
         ..shipType = ShipType.tanker
         ..fuelType = FuelType.methanol
         ..capacity = 60000
-        ..dailyFuelTons = 42.5;
+        ..saveRecord(
+          DailyRecord(
+            date: DateTime(2026, 5, 1),
+            fuel: FuelType.methanol,
+            engine: LngEngine.ottoMedium,
+            fuelTons: 42.5,
+            distanceNm: 320,
+          ),
+        );
       await AccountStore.register('deneme1');
       appLanguage.value = AppLanguage.en;
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -105,9 +114,9 @@ void main() {
     await tester.pumpWidget(const MarineImpactApp());
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
-    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(find.byType(SummaryScreen), findsOneWidget);
     expect(find.text('Albatros'), findsOneWidget);
-    expect(find.text('42.5'), findsOneWidget);
+    expect(find.text('42.5 t'), findsOneWidget);
     expect(UserSession().fuelType, FuelType.methanol);
   });
 }

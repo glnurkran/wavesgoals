@@ -7,10 +7,10 @@ import 'package:wavesgoals/models/user_session.dart';
 import 'package:wavesgoals/screens/calculator_screen.dart';
 import 'package:wavesgoals/screens/certificate_screen.dart';
 import 'package:wavesgoals/screens/home_shell.dart';
-import 'package:wavesgoals/screens/history_screen.dart';
+import 'package:wavesgoals/screens/records_screen.dart';
+import 'package:wavesgoals/screens/reports_screen.dart';
 import 'package:wavesgoals/screens/insurance_risk_screen.dart';
 import 'package:wavesgoals/screens/login_screen.dart';
-import 'package:wavesgoals/screens/onboarding_screen.dart';
 import 'package:wavesgoals/screens/port_incentives_screen.dart';
 import 'package:wavesgoals/screens/profile_screen.dart';
 import 'package:wavesgoals/screens/register_screen.dart';
@@ -21,10 +21,10 @@ import 'package:wavesgoals/theme.dart';
 const _screens = <String, Widget>{
   'Giriş': LoginScreen(),
   'Kayıt': RegisterScreen(),
-  'Kişiselleştirme': OnboardingScreen(imoNumber: '9074729'),
-  'Ana ekran': HomeShell(imoNumber: '9074729'),
-  'Geçmiş': HistoryScreen(),
-  'Sefer analizi': CalculatorScreen(fuelTons: 30, distanceNm: 320),
+  'Ana ekran': HomeShell(),
+  'Kayıtlar': RecordsScreen(),
+  'Raporlar': ReportsScreen(),
+  'Sefer analizi': CalculatorScreen(),
   'Limanlar': PortIncentivesScreen(),
   'Güvenlik': InsuranceRiskScreen(),
   'Belge': CertificateScreen(),
@@ -56,9 +56,6 @@ void main() {
         ..shipType = ShipType.bulkCarrier
         ..fuelType = FuelType.hfo
         ..capacity = 60000
-        ..dailyFuelTons = 30
-        ..dailyDistanceNm = 320
-        ..level = DetailLevel.detailed
         ..records = [
           for (final (day, distance) in [(1, 380.0), (2, 410.0), (3, 0.0)])
             DailyRecord(

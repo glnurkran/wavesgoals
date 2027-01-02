@@ -73,7 +73,7 @@ Future<Uint8List> buildRiskReportPdf({
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       build: (context) => [
-        pw.Text(
+        pdfLabel(
           tr(
             'Yakıt Güvenliği Öz Değerlendirmesi',
             'Fuel Safety Self-Assessment',
@@ -81,11 +81,11 @@ Future<Uint8List> buildRiskReportPdf({
           style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 12),
-        pw.Text(tr('Gemi: $shipName', 'Ship: $shipName')),
-        pw.Text(tr('IMO No: $imoNumber', 'IMO No: $imoNumber')),
-        pw.Text(tr('Tarih: ${formatDate(date)}', 'Date: ${formatDate(date)}')),
+        pdfLabel(tr('Gemi: $shipName', 'Ship: $shipName')),
+        pdfLabel(tr('IMO No: $imoNumber', 'IMO No: $imoNumber')),
+        pdfLabel(tr('Tarih: ${formatDate(date)}', 'Date: ${formatDate(date)}')),
         pw.SizedBox(height: 12),
-        pw.Text(
+        pdfLabel(
           tr(
             'Tamamlanan maddeler: ${formatPercent(riskScore(checked).toDouble())}',
             'Completed items: ${formatPercent(riskScore(checked).toDouble())}',
@@ -95,7 +95,7 @@ Future<Uint8List> buildRiskReportPdf({
         for (final MapEntry(key: title, value: items)
             in riskChecklist.entries) ...[
           pw.SizedBox(height: 18),
-          pw.Text(
+          pdfLabel(
             trPair(title),
             style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
           ),
@@ -105,9 +105,9 @@ Future<Uint8List> buildRiskReportPdf({
               padding: const pw.EdgeInsets.symmetric(vertical: 4),
               child: pw.Row(
                 children: [
-                  pw.Expanded(child: pw.Text(trPair(item))),
+                  pw.Expanded(child: pdfLabel(trPair(item))),
                   pw.SizedBox(width: 20),
-                  pw.Text(
+                  pdfLabel(
                     checked.contains(item)
                         ? tr('Evet', 'Yes')
                         : tr('Hayır', 'No'),
@@ -118,7 +118,7 @@ Future<Uint8List> buildRiskReportPdf({
             ),
         ],
         pw.SizedBox(height: 30),
-        pw.Text(
+        pdfLabel(
           tr(
             'Yanıtlar kullanıcının kendi beyanıdır; bağımsız olarak '
                 'doğrulanmamıştır. Bu belge resmi bir denetim veya sigorta '
